@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>TORO RUNNER - Luchando por vivir</title>
   <style>
     * {
@@ -43,6 +45,14 @@
       border: 2px solid #111111;
       overflow: hidden;
       touch-action: manipulation;
+    }
+
+    /* Al entrar en fullscreen real, ocupa toda la pantalla */
+    :fullscreen .game-wrapper,
+    :-webkit-full-screen .game-wrapper {
+      width: min(100vw, calc(100dvh * 16 / 9));
+      height: auto;
+      border: none;
     }
 
     canvas {
@@ -141,16 +151,18 @@
 
     /* Pantallas superpuestas (Inicio y Game Over) */
     .overlay {
-      position: absolute;
+      position: fixed;
       inset: 0;
-      background-color: rgba(255, 255, 255, 0.95);
+      width: 100dvw;
+      height: 100dvh;
+      background-color: rgba(255, 255, 255, 0.97);
       display: flex;
       flex-direction: column;
       justify-content: center;
       align-items: center;
       text-align: center;
-      padding: 14px 20px;
-      z-index: 10;
+      padding: 18px 24px;
+      z-index: 20;
     }
 
     .overlay.hidden {
@@ -158,14 +170,14 @@
     }
 
     .overlay h1 {
-      font-size: clamp(22px, 4vw, 48px);
+      font-size: clamp(24px, 4.4vw, 52px);
       color: #111111;
       letter-spacing: 4px;
       margin-bottom: 4px;
     }
 
     .overlay .sub {
-      font-size: clamp(11px, 1.7vw, 20px);
+      font-size: clamp(12px, 1.8vw, 22px);
       font-weight: bold;
       letter-spacing: 3px;
       color: #444444;
@@ -173,7 +185,7 @@
     }
 
     .overlay p {
-      font-size: clamp(11px, 1.65vw, 18px);
+      font-size: clamp(12px, 1.7vw, 19px);
       color: #333333;
       max-width: 780px;
       line-height: 1.5;
@@ -201,9 +213,9 @@
     }
 
     .action-btn {
-      padding: 9px 24px;
+      padding: 10px 26px;
       font-family: "Courier New", Courier, monospace;
-      font-size: clamp(12px, 1.7vw, 18px);
+      font-size: clamp(13px, 1.8vw, 19px);
       font-weight: bold;
       background-color: #111111;
       color: #ffffff;
@@ -218,7 +230,7 @@
     }
 
     .credits {
-      font-size: clamp(8px, 1.2vw, 13px);
+      font-size: clamp(9px, 1.2vw, 13px);
       color: #333333;
       line-height: 1.45;
       border-top: 1px solid #999999;
@@ -251,32 +263,32 @@
     <div class="mode-badge" id="modeBadge">MODO NOCTURNO</div>
 
     <canvas id="gameCanvas" width="960" height="540"></canvas>
+  </div>
 
-    <!-- Pantalla inicial -->
-    <div class="overlay" id="startScreen">
-      <h1>TORO RUNNER</h1>
-      <div class="sub">LUCHANDO POR VIVIR</div>
-      <p>
-        Salta toreros, banderillas y espadas.<br />
-        Pulsa la <strong>BARRA ESPACIADORA</strong> o toca la <strong>PANTALLA</strong> para saltar.
-      </p>
-      <button class="action-btn" id="startBtn" type="button">INICIAR</button>
-    </div>
+  <!-- Pantalla inicial a viewport completo -->
+  <div class="overlay" id="startScreen">
+    <h1>TORO RUNNER</h1>
+    <div class="sub">LUCHANDO POR VIVIR</div>
+    <p>
+      Salta toreros, banderillas y espadas.<br />
+      Pulsa la <strong>BARRA ESPACIADORA</strong> o toca la <strong>PANTALLA</strong> para saltar.
+    </p>
+    <button class="action-btn" id="startBtn" type="button">INICIAR</button>
+  </div>
 
-    <!-- Pantalla de fin de juego -->
-    <div class="overlay hidden" id="gameOverScreen">
-      <p class="game-over-msg">
-        EL ARTE NO SANGRA.<br />
-        LA CULTURA NO TORTURA.<br />
-        LOS TOROS MERECEN VIVIR
-      </p>
-      <div class="stats-final" id="finalTimeText">Duración: 0.0 s</div>
-      <button class="action-btn" id="restartBtn" type="button">VOLVER A JUGAR</button>
-      <div class="credits">
-        <strong>DESARROLLADO POR:</strong> LIBARDO ARTURO DE LA CRUZ ESCOBAR<br />
-        JUDEAMP PASTO - COLOMBIA 2026<br />
-        arturodelacruzanimalista@gmail.com
-      </div>
+  <!-- Pantalla de fin de juego a viewport completo -->
+  <div class="overlay hidden" id="gameOverScreen">
+    <p class="game-over-msg">
+      EL ARTE NO SANGRA.<br />
+      LA CULTURA NO TORTURA.<br />
+      LOS TOROS MERECEN VIVIR
+    </p>
+    <div class="stats-final" id="finalTimeText">Duración: 0.0 s</div>
+    <button class="action-btn" id="restartBtn" type="button">VOLVER A JUGAR</button>
+    <div class="credits">
+      <strong>DESARROLLADO POR:</strong> LIBARDO ARTURO DE LA CRUZ ESCOBAR<br />
+      JUDEAMP PASTO - COLOMBIA 2026<br />
+      arturodelacruzanimalista@gmail.com
     </div>
   </div>
 
@@ -294,7 +306,6 @@
     const restartBtn = document.getElementById("restartBtn");
     const finalTimeText = document.getElementById("finalTimeText");
 
-    // --- Audio retro sintetizado con Web Audio API ---
     let audioCtx = null;
     function playTone(freqStart, freqEnd, duration, type = "square", volume = 0.06) {
       try {
@@ -320,7 +331,9 @@
         const el = document.documentElement;
         if (!document.fullscreenElement && !document.webkitFullscreenElement) {
           if (el.requestFullscreen) {
-            el.requestFullscreen().catch(() => {});
+            el.requestFullscreen({ navigationUI: "hide" }).catch(() => {
+              el.requestFullscreen().catch(() => {});
+            });
           } else if (el.webkitRequestFullscreen) {
             el.webkitRequestFullscreen();
           }
@@ -328,7 +341,6 @@
       } catch (e) {}
     }
 
-    // --- Formatear tiempo: segundos (< 60s) o minutos:segundos (>= 60s) ---
     function formatDuration(totalSeconds) {
       if (totalSeconds < 60) {
         return `${totalSeconds.toFixed(1)} s`;
@@ -338,7 +350,6 @@
       return `${mins}:${secs.toString().padStart(2, "0")} min`;
     }
 
-    // --- Variables del juego ---
     const GROUND_Y = 426;
     const GRAVITY = 0.9;
     const JUMP_FORCE = -17.5;
@@ -346,7 +357,7 @@
     const SPEED_STEP = 1.05;
     const SPEED_INTERVAL_SECONDS = 7;
     const HARD_WAVE_SECONDS = 30;
-    const CYCLE_INTERVAL_SECONDS = 90; // 1:30 min por ciclo (día / noche)
+    const CYCLE_INTERVAL_SECONDS = 90;
 
     let gameState = "start";
     let secondsAlive = 0;
@@ -359,34 +370,31 @@
     let groundOffset = 0;
     let obstacles = [];
     let dustParticles = [];
-    let nightBlend = 0; // 0 = día, 1 = noche
+    let nightBlend = 0;
     let lastCycleIsNight = false;
     let badgeTimer = 0;
 
-    // --- Utilidad para dibujar sprites pixel art ---
     function drawPixelSprite(grid, x, y, pixelSize, palette) {
+      const px = Math.round(pixelSize);
+      const baseX = Math.round(x);
+      const baseY = Math.round(y);
       for (let row = 0; row < grid.length; row++) {
+        const rowY = baseY + row * px;
         for (let col = 0; col < grid[row].length; col++) {
           const ch = grid[row][col];
           if (ch !== "." && palette[ch]) {
             ctx.fillStyle = palette[ch];
-            ctx.fillRect(
-              Math.floor(x + col * pixelSize),
-              Math.floor(y + row * pixelSize),
-              pixelSize,
-              pixelSize
-            );
+            ctx.fillRect(baseX + col * px, rowY, px, px);
           }
         }
       }
     }
 
-    // --- Toro exacto de 021 ---
     const bullPalette = {
       B: "#000000",
       H: "#7d7d7d",
       E: "#424242",
-      W: "#ffffff"
+      W: "#c9ced9"
     };
 
     const bullFrame1 = [
@@ -427,7 +435,6 @@
       grounded: true
     };
 
-    // Sprite del Torero con capote
     const toreroPalette = {
       S: "#A6A19F",
       H: "#0b0b0b",
@@ -448,7 +455,6 @@
       "..BB.BB.."
     ];
 
-    // Sprite de Banderillas
     const banderillaPalette = {
       W: "#999999",
       R: "#54090E",
@@ -467,7 +473,6 @@
       ".M....M."
     ];
 
-    // Sprite de Espada
     const swordPalette = {
       M: "#555555",
       G: "#111111",
@@ -498,7 +503,6 @@
       return `rgb(${r}, ${g}, ${bl})`;
     }
 
-    // --- Fondo blanco (día) / nocturno alternado cada 1:30 min ---
     function drawBackground() {
       const t = nightBlend;
 
@@ -510,11 +514,10 @@
         for (let i = 0; i < 24; i++) {
           const sx = ((i * 73 - palcoOffset * 0.12) % canvas.width + canvas.width) % canvas.width;
           const sy = 12 + ((i * 19) % 38);
-          ctx.fillRect(Math.floor(sx), sy, i % 3 === 0 ? 3 : 2, i % 3 === 0 ? 3 : 2);
+          ctx.fillRect(Math.round(sx), sy, i % 3 === 0 ? 3 : 2, i % 3 === 0 ? 3 : 2);
         }
       }
 
-      // 1. Palcos superiores
       const palcoTop = 52;
       const palcoHeight = 114;
       const bayWidth = 120;
@@ -524,33 +527,33 @@
 
       const offset = palcoOffset % bayWidth;
       for (let x = -bayWidth - offset; x < canvas.width + bayWidth; x += bayWidth) {
+        const bx = Math.round(x);
         ctx.fillStyle = lerpHex("#dcdcdc", "#1f273a", t);
-        ctx.fillRect(x, palcoTop + 6, bayWidth - 12, palcoHeight - 16);
+        ctx.fillRect(bx, palcoTop + 6, bayWidth - 12, palcoHeight - 16);
 
         ctx.fillStyle = lerpHex("#ffffff", "#3a455e", t);
-        ctx.fillRect(x + 14, palcoTop + 15, bayWidth - 40, 20);
+        ctx.fillRect(bx + 14, palcoTop + 15, bayWidth - 40, 20);
         ctx.fillStyle = lerpHex("#8a8a8a", "#6e7e9e", t);
-        ctx.fillRect(x + 14, palcoTop + 13, bayWidth - 40, 3);
+        ctx.fillRect(bx + 14, palcoTop + 13, bayWidth - 40, 3);
 
         ctx.fillStyle = lerpHex("#5c5c5c", "#95a3bf", t);
         for (let p = 0; p < 5; p++) {
-          const px = x + 18 + p * 16;
+          const px = bx + 18 + p * 16;
           const bob = (Math.floor(animFrame / 18) + p) % 2 === 0 ? 0 : 2;
           ctx.fillRect(px, palcoTop + 43 + bob, 8, 8);
           ctx.fillRect(px - 1, palcoTop + 52 + bob, 10, 20);
         }
 
         ctx.fillStyle = lerpHex("#141414", "#69799c", t);
-        ctx.fillRect(x, palcoTop + palcoHeight - 26, bayWidth - 12, 4);
+        ctx.fillRect(bx, palcoTop + palcoHeight - 26, bayWidth - 12, 4);
         for (let r = 4; r < bayWidth - 14; r += 10) {
-          ctx.fillRect(x + r, palcoTop + palcoHeight - 22, 2, 11);
+          ctx.fillRect(bx + r, palcoTop + palcoHeight - 22, 2, 11);
         }
 
         ctx.fillStyle = lerpHex("#141414", "#37425c", t);
-        ctx.fillRect(x + bayWidth - 12, palcoTop + 6, 12, palcoHeight - 8);
+        ctx.fillRect(bx + bayWidth - 12, palcoTop + 6, 12, palcoHeight - 8);
       }
 
-      // 2. Tendido intermedio
       ctx.fillStyle = lerpHex("#f1f1f1", "#182030", t);
       ctx.fillRect(0, palcoTop + palcoHeight, canvas.width, 44);
       ctx.fillStyle = lerpHex("#c8c8c8", "#2d3952", t);
@@ -558,7 +561,6 @@
         ctx.fillRect(0, y, canvas.width, 1.5);
       }
 
-      // 3. Barrera continua
       const barreraY = 266;
       ctx.fillStyle = lerpHex("#e6e6e6", "#232d42", t);
       ctx.fillRect(0, barreraY, canvas.width, 30);
@@ -570,10 +572,9 @@
       const postOff = groundOffset % postStep;
       ctx.fillStyle = lerpHex("#141414", "#7486ad", t);
       for (let x = -postOff; x < canvas.width + postStep; x += postStep) {
-        ctx.fillRect(Math.floor(x), barreraY + 3, 3, 27);
+        ctx.fillRect(Math.round(x), barreraY + 3, 3, 27);
       }
 
-      // 4. Suelo y albero con margen inferior visible
       ctx.fillStyle = lerpHex("#fafafa", "#151c2b", t);
       ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
 
@@ -586,12 +587,11 @@
         const drawX = px < -20 ? px + canvas.width + 80 : px;
         const py = GROUND_Y + 18 + (i % 4) * 20;
         if (py < canvas.height - 8) {
-          ctx.fillRect(Math.floor(drawX), py, 22, 3);
+          ctx.fillRect(Math.round(drawX), py, 22, 3);
         }
       }
     }
 
-    // --- Generar obstáculos (oleadas múltiples tras 30 s) ---
     function pushObstacle(type, x) {
       if (type === "torero") {
         obstacles.push({ type, x, y: GROUND_Y - 63, width: 63, height: 63, pixelSize: 7 });
@@ -639,7 +639,6 @@
       return count * 16;
     }
 
-    // --- Saltar ---
     function jump() {
       if (gameState === "start") {
         startGame();
@@ -661,7 +660,6 @@
       }
     }
 
-    // --- Iniciar / Reiniciar ---
     function startGame() {
       requestFullscreenSafe();
       gameState = "playing";
@@ -696,7 +694,6 @@
       gameOverScreen.classList.remove("hidden");
     }
 
-    // --- Colisión ---
     function checkCollision(a, b) {
       const padX = 12;
       const padY = 8;
@@ -708,7 +705,6 @@
       );
     }
 
-    // --- Bucle principal ---
     function loop(timestamp) {
       const dt = Math.min((timestamp - (lastTime || timestamp)) / 1000, 0.05);
       lastTime = timestamp;
@@ -795,7 +791,7 @@
         p.x += p.vx;
         p.y += p.vy;
         p.life--;
-        ctx.fillRect(p.x, p.y, 4, 4);
+        ctx.fillRect(Math.round(p.x), Math.round(p.y), 4, 4);
         if (p.life <= 0) dustParticles.splice(i, 1);
       }
 
@@ -806,7 +802,6 @@
       requestAnimationFrame(loop);
     }
 
-    // --- Eventos de teclado (PC) ---
     window.addEventListener("keydown", (e) => {
       if (e.code === "Space" || e.code === "ArrowUp") {
         e.preventDefault();
@@ -818,11 +813,16 @@
       }
     });
 
-    // --- Eventos táctiles / clic (Celular y PC) ---
     gameWrapper.addEventListener("pointerdown", (e) => {
       if (gameState === "playing" && e.target.closest("button") === null) {
         e.preventDefault();
         jump();
+      }
+    });
+
+    startScreen.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("button") === null) {
+        requestFullscreenSafe();
       }
     });
 
