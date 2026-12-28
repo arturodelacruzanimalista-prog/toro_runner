@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>TORO RUNNER - Luchando por vivir</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: #ffffff;
+      color: #111111;
+      font-family: "Courier New", Courier, monospace;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow: hidden;
+      transition: background-color 0.4s ease;
+    }
+
+    body.night-body {
+      background-color: #0d1017;
+    }
+
+    /* Contenedor 16:9 adaptable al portátil en horizontal y móvil */
+    .game-wrapper {
+      position: relative;
+      width: min(100vw, 177.78vh);
+      aspect-ratio: 16 / 9;
+      background-color: #ffffff;
+      border: 2px solid #111111;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+    }
+
+    /* HUD Superior */
+    .hud-top-left,
+    .hud-title-box,
+    .hud-top-right {
+      position: absolute;
+      background: #ffffff;
+      color: #111111;
+      border: 1.5px solid #111111;
+      z-index: 5;
+      pointer-events: none;
+      transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease;
+    }
+
+    .hud-top-left {
+      top: 10px;
+      left: 14px;
+      font-size: clamp(13px, 1.8vw, 20px);
+      font-weight: bold;
+      padding: 3px 9px;
+    }
+
+    .hud-title-box {
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+      padding: 3px 14px;
+      line-height: 1.15;
+    }
+
+    .game-title {
+      font-size: clamp(13px, 1.9vw, 22px);
+      font-weight: 900;
+      letter-spacing: 3px;
+    }
+
+    .game-subtitle {
+      font-size: clamp(8px, 1vw, 12px);
+      font-weight: bold;
+      letter-spacing: 2px;
+      color: #444444;
+    }
+
+    .hud-top-right {
+      top: 10px;
+      right: 14px;
+      font-size: clamp(13px, 1.8vw, 20px);
+      font-weight: bold;
+      padding: 3px 9px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .game-wrapper.night .hud-top-left,
+    .game-wrapper.night .hud-title-box,
+    .game-wrapper.night .hud-top-right {
+      background: rgba(18, 22, 33, 0.92);
+      color: #f3f5f8;
+      border-color: #7c879e;
+    }
+
+    .game-wrapper.night .game-subtitle {
+      color: #b5bfd4;
+    }
+
+    .night-badge {
+      position: absolute;
+      top: 56px;
+      right: 14px;
+      z-index: 5;
+      pointer-events: none;
+      font-size: clamp(10px, 1.2vw, 13px);
+      font-weight: bold;
+      letter-spacing: 1.5px;
+      padding: 2px 8px;
+      border: 1px solid #8ea0c4;
+      background: rgba(18, 22, 33, 0.88);
+      color: #e6ecfa;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+
+    .night-badge.visible {
+      opacity: 1;
+    }
+
+    /* Botón circular de saltar en la parte inferior izquierda */
+    .jump-circle-btn {
+      position: absolute;
+      bottom: 16px;
+      left: 18px;
+      z-index: 6;
+      width: clamp(54px, 7.5vw, 76px);
+      height: clamp(54px, 7.5vw, 76px);
+      border-radius: 50%;
+      font-family: "Courier New", Courier, monospace;
+      font-size: clamp(9px, 1.1vw, 12px);
+      font-weight: bold;
+      letter-spacing: 0.5px;
+      color: #ffffff;
+      background-color: rgba(17, 17, 17, 0.9);
+      border: 2.5px solid #111111;
+      box-shadow: 0 3px 0 #555555;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: manipulation;
+    }
+
+    .jump-circle-btn:active {
+      background-color: #444444;
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #555555;
+    }
+
+    /* Pantallas superpuestas (Inicio y Game Over) */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background-color: rgba(255, 255, 255, 0.95);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 18px 24px;
+      z-index: 10;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .overlay h1 {
+      font-size: clamp(24px, 4.2vw, 48px);
+      color: #111111;
+      letter-spacing: 4px;
+      margin-bottom: 4px;
+    }
+
+    .overlay .sub {
+      font-size: clamp(12px, 1.8vw, 20px);
+      font-weight: bold;
+      letter-spacing: 3px;
+      color: #444444;
+      margin-bottom: 16px;
+    }
+
+    .overlay p {
+      font-size: clamp(12px, 1.7vw, 18px);
+      color: #333333;
+      max-width: 780px;
+      line-height: 1.5;
+      margin-bottom: 20px;
+    }
+
+    .game-over-msg {
+      color: #111111 !important;
+      font-weight: bold;
+      font-size: clamp(13px, 2.2vw, 24px) !important;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      border: 3px solid #111111;
+      padding: 14px 20px;
+      background-color: #ffffff;
+      margin-bottom: 14px !important;
+      line-height: 1.4 !important;
+    }
+
+    .stats-final {
+      font-size: clamp(13px, 1.8vw, 18px);
+      font-weight: bold;
+      color: #111111;
+      margin-bottom: 14px;
+    }
+
+    .action-btn {
+      padding: 10px 26px;
+      font-family: "Courier New", Courier, monospace;
+      font-size: clamp(13px, 1.8vw, 18px);
+      font-weight: bold;
+      background-color: #111111;
+      color: #ffffff;
+      border: 2px solid #111111;
+      cursor: pointer;
+      letter-spacing: 2px;
+      margin-bottom: 14px;
+    }
+
+    .action-btn:hover {
+      background-color: #444444;
+    }
+
+    .credits {
+      font-size: clamp(9px, 1.25vw, 13px);
+      color: #333333;
+      line-height: 1.5;
+      border-top: 1px solid #999999;
+      padding-top: 10px;
+      max-width: 680px;
+    }
+
+    .credits strong {
+      color: #111111;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-wrapper" id="gameWrapper">
+    <div class="hud-top-left" id="lifeSeconds">0.0 s</div>
+
+    <div class="hud-title-box">
+      <div class="game-title">TORO RUNNER</div>
+      <div class="game-subtitle">LUCHANDO POR VIVIR</div>
+    </div>
+
+    <div class="hud-top-right" id="bullLives">♥ 1</div>
+    <div class="night-badge" id="nightBadge">MODO NOCTURNO</div>
+
+    <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+    <button class="jump-circle-btn" id="jumpBtn" type="button" aria-label="Saltar">SALTAR</button>
+
+    <!-- Pantalla inicial -->
+    <div class="overlay" id="startScreen">
+      <h1>TORO RUNNER</h1>
+      <div class="sub">LUCHANDO POR VIVIR</div>
+      <p>
+        Salta toreros, banderillas y espadas.<br />
+        A los <strong>30 s</strong> llegan oleadas múltiples; tras <strong>1:00 min</strong> entra el <strong>modo nocturno</strong>.<br />
+        En PC presiona <strong>BARRA ESPACIADORA</strong>. En celular toca la <strong>pantalla</strong> o el <strong>círculo izquierdo</strong>.
+      </p>
+      <button class="action-btn" id="startBtn" type="button">INICIAR</button>
+    </div>
+
+    <!-- Pantalla de fin de juego -->
+    <div class="overlay hidden" id="gameOverScreen">
+      <p class="game-over-msg">
+        EL ARTE NO SANGRA.<br />
+        LA CULTURA NO TORTURA.<br />
+        LOS TOROS MERECEN VIVIR
+      </p>
+      <div class="stats-final" id="finalTimeText">Duración: 0.0 s</div>
+      <button class="action-btn" id="restartBtn" type="button">VOLVER A JUGAR</button>
+      <div class="credits">
+        <strong>DESARROLLADO POR:</strong> LIBARDO ARTURO DE LA CRUZ ESCOBAR<br />
+        JUDEAMP PASTO - COLOMBIA 2026<br />
+        arturodelacruzanimalista@gmail.com
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const gameWrapper = document.getElementById("gameWrapper");
+    const lifeSecondsEl = document.getElementById("lifeSeconds");
+    const bullLivesEl = document.getElementById("bullLives");
+    const nightBadgeEl = document.getElementById("nightBadge");
+    const jumpBtn = document.getElementById("jumpBtn");
+    const startScreen = document.getElementById("startScreen");
+    const gameOverScreen = document.getElementById("gameOverScreen");
+    const startBtn = document.getElementById("startBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const finalTimeText = document.getElementById("finalTimeText");
+
+    // --- Audio retro sintetizado con Web Audio API ---
+    let audioCtx = null;
+    function playTone(freqStart, freqEnd, duration, type = "square", volume = 0.06) {
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freqStart, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(freqEnd, audioCtx.currentTime + duration);
+        gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    // --- Formatear tiempo: segundos (< 60s) o minutos:segundos (>= 60s) ---
+    function formatDuration(totalSeconds) {
+      if (totalSeconds < 60) {
+        return `${totalSeconds.toFixed(1)} s`;
+      }
+      const mins = Math.floor(totalSeconds / 60);
+      const secs = Math.floor(totalSeconds % 60);
+      return `${mins}:${secs.toString().padStart(2, "0")} min`;
+    }
+
+    // --- Variables del juego ---
+    const GROUND_Y = 446;
+    const GRAVITY = 0.9;
+    const JUMP_FORCE = -17.5;
+    const BASE_SPEED = 7.2;
+    const SPEED_STEP = 1.05;
+    const SPEED_INTERVAL_SECONDS = 7;
+    const HARD_WAVE_SECONDS = 30;
+    const NIGHT_MODE_SECONDS = 60;
+
+    let gameState = "start";
+    let secondsAlive = 0;
+    let speedTier = 0;
+    let speed = BASE_SPEED;
+    let spawnTimer = 0;
+    let lastTime = 0;
+    let animFrame = 0;
+    let palcoOffset = 0;
+    let groundOffset = 0;
+    let obstacles = [];
+    let dustParticles = [];
+    let nightBlend = 0; // 0 = día, 1 = noche
+    let nightAnnounced = false;
+    let badgeTimer = 0;
+
+    // --- Utilidad para dibujar sprites pixel art ---
+    function drawPixelSprite(grid, x, y, pixelSize, palette) {
+      for (let row = 0; row < grid.length; row++) {
+        for (let col = 0; col < grid[row].length; col++) {
+          const ch = grid[row][col];
+          if (ch !== "." && palette[ch]) {
+            ctx.fillStyle = palette[ch];
+            ctx.fillRect(
+              Math.floor(x + col * pixelSize),
+              Math.floor(y + row * pixelSize),
+              pixelSize,
+              pixelSize
+            );
+          }
+        }
+      }
+    }
+
+    // --- Toro exacto de 021 ---
+    const bullPalette = {
+      B: "#000000", // cuerpo negro sólido
+      H: "#7d7d7d", // cuernos grises
+      E: "#424242", // ojos gris oscuro
+      W: "#ffffff"  // hocico/nariz blanca
+    };
+
+    const bullFrame1 = [
+      "........H........H",
+      "........HHBBB...HH",
+      ".......BBHHBBBBHH.",
+      "......BBBBBBBBBB..",
+      "..BBBBBBBBBEBBEB..",
+      ".BBBBBBBBBBBHHBB..",
+      "BB.BBBBBBBBBBBBB..",
+      "B..BBBBBBBBBBBB...",
+      "...BBBBBBBBBBB....",
+      "...BB.BB.BB.BB....",
+      "...B..B..B..B....."
+    ];
+
+    const bullFrame2 = [
+      "........H........H",
+      "........HHBBB...HH",
+      ".......BBHHBBBBHH.",
+      "......BBBBBBBBBB..",
+      "..BBBBBBBBBEBBEB..",
+      ".BBBBBBBBBBBHHBB..",
+      ".BBBBBBBBBBBBBBB..",
+      ".B.BBBBBBBBBBBB...",
+      "...BBBBBBBBBBB....",
+      "...B..BB.BB..BB...",
+      ".....B....B...B..."
+    ];
+
+    const BULL_PX = 6;
+    const bull = {
+      x: 118,
+      y: GROUND_Y - bullFrame1.length * BULL_PX,
+      width: bullFrame1[0].length * BULL_PX,
+      height: bullFrame1.length * BULL_PX,
+      vy: 0,
+      grounded: true
+    };
+
+    // Sprite del Torero con capote
+    const toreroPalette = {
+      S: "#A6A19F",
+      H: "#0b0b0b",
+      G: "#2e2e2e",
+      C: "#54090E",
+      B: "#000000"
+    };
+
+    const toreroSprite = [
+      "...HHH...",
+      "...SSS...",
+      "..GGGGG..",
+      "CCCCCCCCC",
+      ".CCCCCCC.",
+      ".CCCCCCC.",
+      "...B.B...",
+      "...B.B...",
+      "..BB.BB.."
+    ];
+
+    // Sprite de Banderillas
+    const banderillaPalette = {
+      W: "#999999",
+      R: "#54090E",
+      Y: "#555555",
+      M: "#54090E"
+    };
+
+    const banderillaSprite = [
+      ".R....R.",
+      "RRR..RRR",
+      "WWW..WWW",
+      "WWW..WWW",
+      "RRR..RRR",
+      "RRR..RRR",
+      "MMM..MMM",
+      ".M....M."
+    ];
+
+    // Sprite de Espada
+    const swordPalette = {
+      M: "#555555",
+      G: "#111111",
+      R: "#000000"
+    };
+
+    const swordSprite = [
+      "...M...",
+      "...M...",
+      "...M...",
+      "...M...",
+      "...M...",
+      ".GGGGG.",
+      "...R...",
+      "...R..."
+    ];
+
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
+
+    function lerpHex(hexA, hexB, t) {
+      const a = parseInt(hexA.slice(1), 16);
+      const b = parseInt(hexB.slice(1), 16);
+      const r = Math.round(lerp((a >> 16) & 255, (b >> 16) & 255, t));
+      const g = Math.round(lerp((a >> 8) & 255, (b >> 8) & 255, t));
+      const bl = Math.round(lerp(a & 255, b & 255, t));
+      return `rgb(${r}, ${g}, ${bl})`;
+    }
+
+    // --- Fondo blanco (día) / nocturno (>= 60s) con palcos ---
+    function drawBackground() {
+      const t = nightBlend;
+
+      ctx.fillStyle = lerpHex("#ffffff", "#111622", t);
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Estrellas discretas en modo nocturno
+      if (t > 0.05) {
+        ctx.fillStyle = `rgba(235, 242, 255, ${0.75 * t})`;
+        for (let i = 0; i < 24; i++) {
+          const sx = ((i * 73 - palcoOffset * 0.12) % canvas.width + canvas.width) % canvas.width;
+          const sy = 12 + ((i * 19) % 38);
+          ctx.fillRect(Math.floor(sx), sy, i % 3 === 0 ? 3 : 2, i % 3 === 0 ? 3 : 2);
+        }
+      }
+
+      // 1. Palcos superiores
+      const palcoTop = 58;
+      const palcoHeight = 122;
+      const bayWidth = 120;
+
+      ctx.fillStyle = lerpHex("#141414", "#4b5875", t);
+      ctx.fillRect(0, palcoTop, canvas.width, 6);
+
+      const offset = palcoOffset % bayWidth;
+      for (let x = -bayWidth - offset; x < canvas.width + bayWidth; x += bayWidth) {
+        ctx.fillStyle = lerpHex("#dcdcdc", "#1f273a", t);
+        ctx.fillRect(x, palcoTop + 6, bayWidth - 12, palcoHeight - 18);
+
+        ctx.fillStyle = lerpHex("#ffffff", "#3a455e", t);
+        ctx.fillRect(x + 14, palcoTop + 16, bayWidth - 40, 22);
+        ctx.fillStyle = lerpHex("#8a8a8a", "#6e7e9e", t);
+        ctx.fillRect(x + 14, palcoTop + 14, bayWidth - 40, 3);
+
+        ctx.fillStyle = lerpHex("#5c5c5c", "#95a3bf", t);
+        for (let p = 0; p < 5; p++) {
+          const px = x + 18 + p * 16;
+          const bob = (Math.floor(animFrame / 18) + p) % 2 === 0 ? 0 : 2;
+          ctx.fillRect(px, palcoTop + 46 + bob, 8, 8);
+          ctx.fillRect(px - 1, palcoTop + 55 + bob, 10, 22);
+        }
+
+        ctx.fillStyle = lerpHex("#141414", "#69799c", t);
+        ctx.fillRect(x, palcoTop + palcoHeight - 28, bayWidth - 12, 4);
+        for (let r = 4; r < bayWidth - 14; r += 10) {
+          ctx.fillRect(x + r, palcoTop + palcoHeight - 24, 2, 12);
+        }
+
+        ctx.fillStyle = lerpHex("#141414", "#37425c", t);
+        ctx.fillRect(x + bayWidth - 12, palcoTop + 6, 12, palcoHeight - 10);
+      }
+
+      // 2. Tendido intermedio
+      ctx.fillStyle = lerpHex("#f1f1f1", "#182030", t);
+      ctx.fillRect(0, palcoTop + palcoHeight, canvas.width, 48);
+      ctx.fillStyle = lerpHex("#c8c8c8", "#2d3952", t);
+      for (let y = palcoTop + palcoHeight + 12; y < palcoTop + palcoHeight + 48; y += 12) {
+        ctx.fillRect(0, y, canvas.width, 1.5);
+      }
+
+      // 3. Barrera continua
+      const barreraY = 282;
+      ctx.fillStyle = lerpHex("#e6e6e6", "#232d42", t);
+      ctx.fillRect(0, barreraY, canvas.width, 32);
+      ctx.fillStyle = lerpHex("#141414", "#7486ad", t);
+      ctx.fillRect(0, barreraY, canvas.width, 3);
+      ctx.fillRect(0, barreraY + 32, canvas.width, 3);
+
+      const postStep = 135;
+      const postOff = groundOffset % postStep;
+      ctx.fillStyle = lerpHex("#141414", "#7486ad", t);
+      for (let x = -postOff; x < canvas.width + postStep; x += postStep) {
+        ctx.fillRect(Math.floor(x), barreraY + 3, 3, 29);
+      }
+
+      // 4. Suelo
+      ctx.fillStyle = lerpHex("#111111", "#8ea1c7", t);
+      ctx.fillRect(0, GROUND_Y, canvas.width, 3);
+
+      ctx.fillStyle = lerpHex("#777777", "#485673", t);
+      for (let i = 0; i < 16; i++) {
+        const px = ((i * 80) - (groundOffset * 1.15)) % (canvas.width + 80);
+        const drawX = px < -20 ? px + canvas.width + 80 : px;
+        ctx.fillRect(Math.floor(drawX), GROUND_Y + 18 + (i % 3) * 18, 22, 3);
+      }
+    }
+
+    // --- Generar obstáculos (oleadas múltiples tras 30 s) ---
+    function pushObstacle(type, x) {
+      if (type === "torero") {
+        obstacles.push({ type, x, y: GROUND_Y - 63, width: 63, height: 63, pixelSize: 7 });
+      } else if (type === "banderillas") {
+        obstacles.push({ type, x, y: GROUND_Y - 56, width: 56, height: 56, pixelSize: 7 });
+      } else {
+        obstacles.push({ type, x, y: GROUND_Y - 56, width: 49, height: 56, pixelSize: 7 });
+      }
+    }
+
+    function spawnObstacle() {
+      const types = ["torero", "banderillas", "espada"];
+      const type = types[Math.floor(Math.random() * types.length)];
+      const baseX = canvas.width + 24;
+      const isHardWave = secondsAlive >= HARD_WAVE_SECONDS;
+
+      if (!isHardWave) {
+        pushObstacle(type, baseX);
+        return 0;
+      }
+
+      if (type === "espada") {
+        const count = Math.random() < 0.55 ? 2 : 3;
+        const spacing = 58;
+        for (let i = 0; i < count; i++) {
+          pushObstacle("espada", baseX + i * spacing);
+        }
+        return count * 14;
+      }
+
+      if (type === "banderillas") {
+        const count = Math.random() < 0.55 ? 4 : 6;
+        const spacing = 52;
+        for (let i = 0; i < count; i++) {
+          pushObstacle("banderillas", baseX + i * spacing);
+        }
+        return count * 12;
+      }
+
+      // torero: 2 o 3 juntos
+      const count = Math.random() < 0.6 ? 2 : 3;
+      const spacing = 74;
+      for (let i = 0; i < count; i++) {
+        pushObstacle("torero", baseX + i * spacing);
+      }
+      return count * 16;
+    }
+
+    // --- Saltar ---
+    function jump() {
+      if (gameState === "start") {
+        startGame();
+        return;
+      }
+      if (gameState === "playing" && bull.grounded) {
+        bull.vy = JUMP_FORCE;
+        bull.grounded = false;
+        playTone(220, 520, 0.14, "square", 0.06);
+        for (let i = 0; i < 6; i++) {
+          dustParticles.push({
+            x: bull.x + 20 + Math.random() * 40,
+            y: GROUND_Y - 4,
+            vx: -2 - Math.random() * 2,
+            vy: -1 - Math.random() * 2,
+            life: 16
+          });
+        }
+      }
+    }
+
+    // --- Iniciar / Reiniciar ---
+    function startGame() {
+      gameState = "playing";
+      secondsAlive = 0;
+      speedTier = 0;
+      speed = BASE_SPEED;
+      spawnTimer = 60;
+      obstacles = [];
+      dustParticles = [];
+      nightBlend = 0;
+      nightAnnounced = false;
+      badgeTimer = 0;
+      bull.y = GROUND_Y - bull.height;
+      bull.vy = 0;
+      bull.grounded = true;
+      lastTime = performance.now();
+
+      gameWrapper.classList.remove("night");
+      document.body.classList.remove("night-body");
+      nightBadgeEl.classList.remove("visible");
+      lifeSecondsEl.textContent = "0.0 s";
+      bullLivesEl.textContent = "♥ 1";
+      startScreen.classList.add("hidden");
+      gameOverScreen.classList.add("hidden");
+    }
+
+    function triggerGameOver() {
+      gameState = "gameover";
+      bullLivesEl.textContent = "♥ 0";
+      finalTimeText.textContent = `Duración: ${formatDuration(secondsAlive)}`;
+      playTone(180, 60, 0.35, "sawtooth", 0.08);
+      gameOverScreen.classList.remove("hidden");
+    }
+
+    // --- Colisión ---
+    function checkCollision(a, b) {
+      const padX = 12;
+      const padY = 8;
+      return (
+        a.x + padX < b.x + b.width - padX &&
+        a.x + a.width - padX > b.x + padX &&
+        a.y + padY < b.y + b.height - padY &&
+        a.y + a.height - padY > b.y + padY
+      );
+    }
+
+    // --- Bucle principal ---
+    function loop(timestamp) {
+      const dt = Math.min((timestamp - (lastTime || timestamp)) / 1000, 0.05);
+      lastTime = timestamp;
+
+      if (gameState === "playing") {
+        animFrame++;
+        secondsAlive += dt;
+        groundOffset += speed;
+        palcoOffset += speed * 0.28;
+
+        // Modo nocturno tras 1 minuto (60 segundos)
+        const targetNight = secondsAlive >= NIGHT_MODE_SECONDS ? 1 : 0;
+        nightBlend += (targetNight - nightBlend) * Math.min(1, dt * 1.4);
+
+        if (targetNight === 1 && !nightAnnounced) {
+          nightAnnounced = true;
+          badgeTimer = 210;
+          gameWrapper.classList.add("night");
+          document.body.classList.add("night-body");
+          nightBadgeEl.classList.add("visible");
+          playTone(330, 495, 0.16, "triangle", 0.06);
+        }
+
+        if (badgeTimer > 0) {
+          badgeTimer--;
+          if (badgeTimer === 0) nightBadgeEl.classList.remove("visible");
+        }
+
+        // Aceleración cada 7 segundos
+        const currentTier = Math.floor(secondsAlive / SPEED_INTERVAL_SECONDS);
+        if (currentTier > speedTier) {
+          speedTier = currentTier;
+          speed = Math.min(17.5, BASE_SPEED + speedTier * SPEED_STEP);
+          playTone(440, 660, 0.09, "square", 0.04);
+        }
+
+        lifeSecondsEl.textContent = formatDuration(secondsAlive);
+
+        bull.vy += GRAVITY;
+        bull.y += bull.vy;
+        if (bull.y >= GROUND_Y - bull.height) {
+          bull.y = GROUND_Y - bull.height;
+          bull.vy = 0;
+          bull.grounded = true;
+        }
+
+        spawnTimer--;
+        if (spawnTimer <= 0) {
+          const extraGap = spawnObstacle();
+          const minGap = Math.max(48, 96 - speedTier * 5);
+          spawnTimer = minGap + extraGap + Math.random() * 42;
+        }
+
+        for (let i = obstacles.length - 1; i >= 0; i--) {
+          const obs = obstacles[i];
+          obs.x -= speed;
+
+          if (checkCollision(bull, obs)) {
+            triggerGameOver();
+          }
+
+          if (obs.x + obs.width < -140) {
+            obstacles.splice(i, 1);
+          }
+        }
+      }
+
+      drawBackground();
+
+      for (const obs of obstacles) {
+        if (obs.type === "torero") {
+          drawPixelSprite(toreroSprite, obs.x, obs.y, obs.pixelSize, toreroPalette);
+        } else if (obs.type === "banderillas") {
+          drawPixelSprite(banderillaSprite, obs.x, obs.y, obs.pixelSize, banderillaPalette);
+        } else {
+          drawPixelSprite(swordSprite, obs.x, obs.y, obs.pixelSize, swordPalette);
+        }
+      }
+
+      ctx.fillStyle = nightBlend > 0.5 ? "#94a4c4" : "#888888";
+      for (let i = dustParticles.length - 1; i >= 0; i--) {
+        const p = dustParticles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life--;
+        ctx.fillRect(p.x, p.y, 4, 4);
+        if (p.life <= 0) dustParticles.splice(i, 1);
+      }
+
+      const currentBullSprite =
+        Math.floor(animFrame / 7) % 2 === 0 || !bull.grounded ? bullFrame1 : bullFrame2;
+      drawPixelSprite(currentBullSprite, bull.x, bull.y, BULL_PX, bullPalette);
+
+      requestAnimationFrame(loop);
+    }
+
+    // --- Eventos de teclado (PC) ---
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space" || e.code === "ArrowUp") {
+        e.preventDefault();
+        if (gameState === "gameover") {
+          startGame();
+        } else {
+          jump();
+        }
+      }
+    });
+
+    // --- Eventos táctiles / clic (Celular y PC) ---
+    jumpBtn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      jump();
+    });
+
+    gameWrapper.addEventListener("pointerdown", (e) => {
+      if (gameState === "playing" && e.target.closest("button") === null) {
+        e.preventDefault();
+        jump();
+      }
+    });
+
+    startBtn.addEventListener("click", startGame);
+    restartBtn.addEventListener("click", startGame);
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
