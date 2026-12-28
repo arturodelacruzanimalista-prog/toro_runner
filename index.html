@@ -114,7 +114,7 @@
       color: #b5bfd4;
     }
 
-    .night-badge {
+    .mode-badge {
       position: absolute;
       top: 56px;
       right: 14px;
@@ -131,7 +131,7 @@
       transition: opacity 0.4s ease;
     }
 
-    .night-badge.visible {
+    .mode-badge.visible {
       opacity: 1;
     }
 
@@ -267,7 +267,7 @@
     </div>
 
     <div class="hud-top-right" id="bullLives">♥ 1</div>
-    <div class="night-badge" id="nightBadge">MODO NOCTURNO</div>
+    <div class="mode-badge" id="modeBadge">MODO NOCTURNO</div>
 
     <canvas id="gameCanvas" width="960" height="540"></canvas>
 
@@ -279,8 +279,8 @@
       <div class="sub">LUCHANDO POR VIVIR</div>
       <p>
         Salta toreros, banderillas y espadas.<br />
-        A los <strong>30 s</strong> llegan oleadas múltiples; tras <strong>1:00 min</strong> entra el <strong>modo nocturno</strong>.<br />
-        En PC presiona <strong>BARRA ESPACIADORA</strong>. En celular toca la <strong>pantalla</strong> o el <strong>círculo izquierdo</strong>.
+        En PC presiona <strong>BARRA ESPACIADORA</strong>.<br />
+        En celular toca la <strong>pantalla</strong> o el <strong>círculo izquierdo</strong> para saltar.
       </p>
       <button class="action-btn" id="startBtn" type="button">INICIAR</button>
     </div>
@@ -309,7 +309,7 @@
     const gameWrapper = document.getElementById("gameWrapper");
     const lifeSecondsEl = document.getElementById("lifeSeconds");
     const bullLivesEl = document.getElementById("bullLives");
-    const nightBadgeEl = document.getElementById("nightBadge");
+    const modeBadgeEl = document.getElementById("modeBadge");
     const jumpBtn = document.getElementById("jumpBtn");
     const startScreen = document.getElementById("startScreen");
     const gameOverScreen = document.getElementById("gameOverScreen");
@@ -356,7 +356,7 @@
     const SPEED_STEP = 1.05;
     const SPEED_INTERVAL_SECONDS = 7;
     const HARD_WAVE_SECONDS = 30;
-    const NIGHT_MODE_SECONDS = 60;
+    const CYCLE_INTERVAL_SECONDS = 90; // 1:30 min por ciclo (día / noche)
 
     let gameState = "start";
     let secondsAlive = 0;
@@ -370,7 +370,7 @@
     let obstacles = [];
     let dustParticles = [];
     let nightBlend = 0; // 0 = día, 1 = noche
-    let nightAnnounced = false;
+    let lastCycleIsNight = false;
     let badgeTimer = 0;
 
     // --- Utilidad para dibujar sprites pixel art ---
@@ -508,14 +508,13 @@
       return `rgb(${r}, ${g}, ${bl})`;
     }
 
-    // --- Fondo blanco (día) / nocturno (>= 60s) con palcos ---
+    // --- Fondo blanco (día) / nocturno alternado cada 1:30 min ---
     function drawBackground() {
       const t = nightBlend;
 
       ctx.fillStyle = lerpHex("#ffffff", "#111622", t);
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Estrellas discretas en modo nocturno
       if (t > 0.05) {
         ctx.fillStyle = `rgba(235, 242, 255, ${0.75 * t})`;
         for (let i = 0; i < 24; i++) {
@@ -677,7 +676,7 @@
       obstacles = [];
       dustParticles = [];
       nightBlend = 0;
-      nightAnnounced = false;
+      lastCycleIsNight = false;
       badgeTimer = 0;
       bull.y = GROUND_Y - bull.height;
       bull.vy = 0;
@@ -686,7 +685,7 @@
 
       gameWrapper.classList.remove("night");
       document.body.classList.remove("night-body");
-      nightBadgeEl.classList.remove("visible");
+      modeBadgeEl.classList.remove("visible");
       lifeSecondsEl.textContent = "0.0 s";
       bullLivesEl.textContent = "♥ 1";
       startScreen.classList.add("hidden");
@@ -724,22 +723,25 @@
         groundOffset += speed;
         palcoOffset += speed * 0.28;
 
-        // Modo nocturno tras 1 minuto (60 segundos)
-        const targetNight = secondsAlive >= NIGHT_MODE_SECONDS ? 1 : 0;
+        // Alternancia cada 1:30 min (90 s): 0-89 día, 90-179 noche, 180-269 día...
+        const cycleIndex = Math.floor(secondsAlive / CYCLE_INTERVAL_SECONDS);
+        const isNightNow = cycleIndex % 2 === 1;
+        const targetNight = isNightNow ? 1 : 0;
         nightBlend += (targetNight - nightBlend) * Math.min(1, dt * 1.4);
 
-        if (targetNight === 1 && !nightAnnounced) {
-          nightAnnounced = true;
+        if (isNightNow !== lastCycleIsNight) {
+          lastCycleIsNight = isNightNow;
           badgeTimer = 210;
-          gameWrapper.classList.add("night");
-          document.body.classList.add("night-body");
-          nightBadgeEl.classList.add("visible");
-          playTone(330, 495, 0.16, "triangle", 0.06);
+          gameWrapper.classList.toggle("night", isNightNow);
+          document.body.classList.toggle("night-body", isNightNow);
+          modeBadgeEl.textContent = isNightNow ? "MODO NOCTURNO" : "MODO DIURNO";
+          modeBadgeEl.classList.add("visible");
+          playTone(isNightNow ? 330 : 495, isNightNow ? 495 : 330, 0.16, "triangle", 0.06);
         }
 
         if (badgeTimer > 0) {
           badgeTimer--;
-          if (badgeTimer === 0) nightBadgeEl.classList.remove("visible");
+          if (badgeTimer === 0) modeBadgeEl.classList.remove("visible");
         }
 
         // Aceleración cada 7 segundos
