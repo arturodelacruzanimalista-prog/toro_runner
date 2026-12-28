@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>TORO RUNNER - Luchando por vivir</title>
   <style>
     * {
@@ -14,15 +14,17 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    body {
+    html, body {
+      width: 100%;
+      height: 100dvh;
       background-color: #ffffff;
       color: #111111;
       font-family: "Courier New", Courier, monospace;
       display: flex;
       justify-content: center;
       align-items: center;
-      min-height: 100vh;
       overflow: hidden;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
       transition: background-color 0.4s ease;
     }
 
@@ -30,10 +32,12 @@
       background-color: #0d1017;
     }
 
-    /* Contenedor 16:9 adaptable al portátil en horizontal y móvil */
+    /* Contenedor 16:9 escalado completo con margen inferior de seguridad */
     .game-wrapper {
       position: relative;
-      width: min(100vw, 177.78vh);
+      width: min(calc(100vw - 12px), calc((100dvh - 16px) * 16 / 9));
+      max-width: 100%;
+      max-height: 100%;
       aspect-ratio: 16 / 9;
       background-color: #ffffff;
       border: 2px solid #111111;
@@ -62,24 +66,24 @@
     }
 
     .hud-top-left {
-      top: 10px;
-      left: 14px;
-      font-size: clamp(13px, 1.8vw, 20px);
+      top: 8px;
+      left: 12px;
+      font-size: clamp(12px, 1.7vw, 20px);
       font-weight: bold;
-      padding: 3px 9px;
+      padding: 2px 8px;
     }
 
     .hud-title-box {
-      top: 8px;
+      top: 7px;
       left: 50%;
       transform: translateX(-50%);
       text-align: center;
-      padding: 3px 14px;
+      padding: 2px 12px;
       line-height: 1.15;
     }
 
     .game-title {
-      font-size: clamp(13px, 1.9vw, 22px);
+      font-size: clamp(12px, 1.8vw, 22px);
       font-weight: 900;
       letter-spacing: 3px;
     }
@@ -92,11 +96,11 @@
     }
 
     .hud-top-right {
-      top: 10px;
-      right: 14px;
-      font-size: clamp(13px, 1.8vw, 20px);
+      top: 8px;
+      right: 12px;
+      font-size: clamp(12px, 1.7vw, 20px);
       font-weight: bold;
-      padding: 3px 9px;
+      padding: 2px 8px;
       display: flex;
       align-items: center;
       gap: 6px;
@@ -116,11 +120,11 @@
 
     .mode-badge {
       position: absolute;
-      top: 56px;
-      right: 14px;
+      top: 48px;
+      right: 12px;
       z-index: 5;
       pointer-events: none;
-      font-size: clamp(10px, 1.2vw, 13px);
+      font-size: clamp(9px, 1.15vw, 13px);
       font-weight: bold;
       letter-spacing: 1.5px;
       padding: 2px 8px;
@@ -135,36 +139,6 @@
       opacity: 1;
     }
 
-    /* Botón circular de saltar en la parte inferior izquierda */
-    .jump-circle-btn {
-      position: absolute;
-      bottom: 16px;
-      left: 18px;
-      z-index: 6;
-      width: clamp(54px, 7.5vw, 76px);
-      height: clamp(54px, 7.5vw, 76px);
-      border-radius: 50%;
-      font-family: "Courier New", Courier, monospace;
-      font-size: clamp(9px, 1.1vw, 12px);
-      font-weight: bold;
-      letter-spacing: 0.5px;
-      color: #ffffff;
-      background-color: rgba(17, 17, 17, 0.9);
-      border: 2.5px solid #111111;
-      box-shadow: 0 3px 0 #555555;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      touch-action: manipulation;
-    }
-
-    .jump-circle-btn:active {
-      background-color: #444444;
-      transform: translateY(2px);
-      box-shadow: 0 1px 0 #555555;
-    }
-
     /* Pantallas superpuestas (Inicio y Game Over) */
     .overlay {
       position: absolute;
@@ -175,7 +149,7 @@
       justify-content: center;
       align-items: center;
       text-align: center;
-      padding: 18px 24px;
+      padding: 14px 20px;
       z-index: 10;
     }
 
@@ -184,59 +158,59 @@
     }
 
     .overlay h1 {
-      font-size: clamp(24px, 4.2vw, 48px);
+      font-size: clamp(22px, 4vw, 48px);
       color: #111111;
       letter-spacing: 4px;
       margin-bottom: 4px;
     }
 
     .overlay .sub {
-      font-size: clamp(12px, 1.8vw, 20px);
+      font-size: clamp(11px, 1.7vw, 20px);
       font-weight: bold;
       letter-spacing: 3px;
       color: #444444;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .overlay p {
-      font-size: clamp(12px, 1.7vw, 18px);
+      font-size: clamp(11px, 1.65vw, 18px);
       color: #333333;
       max-width: 780px;
       line-height: 1.5;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
 
     .game-over-msg {
       color: #111111 !important;
       font-weight: bold;
-      font-size: clamp(13px, 2.2vw, 24px) !important;
+      font-size: clamp(12px, 2vw, 24px) !important;
       letter-spacing: 1px;
       text-transform: uppercase;
       border: 3px solid #111111;
-      padding: 14px 20px;
+      padding: 12px 18px;
       background-color: #ffffff;
-      margin-bottom: 14px !important;
-      line-height: 1.4 !important;
+      margin-bottom: 12px !important;
+      line-height: 1.35 !important;
     }
 
     .stats-final {
-      font-size: clamp(13px, 1.8vw, 18px);
+      font-size: clamp(12px, 1.7vw, 18px);
       font-weight: bold;
       color: #111111;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .action-btn {
-      padding: 10px 26px;
+      padding: 9px 24px;
       font-family: "Courier New", Courier, monospace;
-      font-size: clamp(13px, 1.8vw, 18px);
+      font-size: clamp(12px, 1.7vw, 18px);
       font-weight: bold;
       background-color: #111111;
       color: #ffffff;
       border: 2px solid #111111;
       cursor: pointer;
       letter-spacing: 2px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .action-btn:hover {
@@ -244,16 +218,23 @@
     }
 
     .credits {
-      font-size: clamp(9px, 1.25vw, 13px);
+      font-size: clamp(8px, 1.2vw, 13px);
       color: #333333;
-      line-height: 1.5;
+      line-height: 1.45;
       border-top: 1px solid #999999;
-      padding-top: 10px;
+      padding-top: 8px;
       max-width: 680px;
     }
 
     .credits strong {
       color: #111111;
+    }
+
+    @media (orientation: landscape) and (max-height: 520px) {
+      .game-wrapper {
+        width: min(calc(100vw - 8px), calc((100dvh - 8px) * 16 / 9));
+        border-width: 1.5px;
+      }
     }
   </style>
 </head>
@@ -271,16 +252,13 @@
 
     <canvas id="gameCanvas" width="960" height="540"></canvas>
 
-    <button class="jump-circle-btn" id="jumpBtn" type="button" aria-label="Saltar">SALTAR</button>
-
     <!-- Pantalla inicial -->
     <div class="overlay" id="startScreen">
       <h1>TORO RUNNER</h1>
       <div class="sub">LUCHANDO POR VIVIR</div>
       <p>
         Salta toreros, banderillas y espadas.<br />
-        En PC presiona <strong>BARRA ESPACIADORA</strong>.<br />
-        En celular toca la <strong>pantalla</strong> o el <strong>círculo izquierdo</strong> para saltar.
+        Pulsa la <strong>BARRA ESPACIADORA</strong> o toca la <strong>PANTALLA</strong> para saltar.
       </p>
       <button class="action-btn" id="startBtn" type="button">INICIAR</button>
     </div>
@@ -310,7 +288,6 @@
     const lifeSecondsEl = document.getElementById("lifeSeconds");
     const bullLivesEl = document.getElementById("bullLives");
     const modeBadgeEl = document.getElementById("modeBadge");
-    const jumpBtn = document.getElementById("jumpBtn");
     const startScreen = document.getElementById("startScreen");
     const gameOverScreen = document.getElementById("gameOverScreen");
     const startBtn = document.getElementById("startBtn");
@@ -338,6 +315,19 @@
       } catch (e) {}
     }
 
+    function requestFullscreenSafe() {
+      try {
+        const el = document.documentElement;
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+          if (el.requestFullscreen) {
+            el.requestFullscreen().catch(() => {});
+          } else if (el.webkitRequestFullscreen) {
+            el.webkitRequestFullscreen();
+          }
+        }
+      } catch (e) {}
+    }
+
     // --- Formatear tiempo: segundos (< 60s) o minutos:segundos (>= 60s) ---
     function formatDuration(totalSeconds) {
       if (totalSeconds < 60) {
@@ -349,7 +339,7 @@
     }
 
     // --- Variables del juego ---
-    const GROUND_Y = 446;
+    const GROUND_Y = 426;
     const GRAVITY = 0.9;
     const JUMP_FORCE = -17.5;
     const BASE_SPEED = 7.2;
@@ -393,10 +383,10 @@
 
     // --- Toro exacto de 021 ---
     const bullPalette = {
-      B: "#000000", // cuerpo negro sólido
-      H: "#7d7d7d", // cuernos grises
-      E: "#424242", // ojos gris oscuro
-      W: "#ffffff"  // hocico/nariz blanca
+      B: "#000000",
+      H: "#7d7d7d",
+      E: "#424242",
+      W: "#ffffff"
     };
 
     const bullFrame1 = [
@@ -525,8 +515,8 @@
       }
 
       // 1. Palcos superiores
-      const palcoTop = 58;
-      const palcoHeight = 122;
+      const palcoTop = 52;
+      const palcoHeight = 114;
       const bayWidth = 120;
 
       ctx.fillStyle = lerpHex("#141414", "#4b5875", t);
@@ -535,63 +525,69 @@
       const offset = palcoOffset % bayWidth;
       for (let x = -bayWidth - offset; x < canvas.width + bayWidth; x += bayWidth) {
         ctx.fillStyle = lerpHex("#dcdcdc", "#1f273a", t);
-        ctx.fillRect(x, palcoTop + 6, bayWidth - 12, palcoHeight - 18);
+        ctx.fillRect(x, palcoTop + 6, bayWidth - 12, palcoHeight - 16);
 
         ctx.fillStyle = lerpHex("#ffffff", "#3a455e", t);
-        ctx.fillRect(x + 14, palcoTop + 16, bayWidth - 40, 22);
+        ctx.fillRect(x + 14, palcoTop + 15, bayWidth - 40, 20);
         ctx.fillStyle = lerpHex("#8a8a8a", "#6e7e9e", t);
-        ctx.fillRect(x + 14, palcoTop + 14, bayWidth - 40, 3);
+        ctx.fillRect(x + 14, palcoTop + 13, bayWidth - 40, 3);
 
         ctx.fillStyle = lerpHex("#5c5c5c", "#95a3bf", t);
         for (let p = 0; p < 5; p++) {
           const px = x + 18 + p * 16;
           const bob = (Math.floor(animFrame / 18) + p) % 2 === 0 ? 0 : 2;
-          ctx.fillRect(px, palcoTop + 46 + bob, 8, 8);
-          ctx.fillRect(px - 1, palcoTop + 55 + bob, 10, 22);
+          ctx.fillRect(px, palcoTop + 43 + bob, 8, 8);
+          ctx.fillRect(px - 1, palcoTop + 52 + bob, 10, 20);
         }
 
         ctx.fillStyle = lerpHex("#141414", "#69799c", t);
-        ctx.fillRect(x, palcoTop + palcoHeight - 28, bayWidth - 12, 4);
+        ctx.fillRect(x, palcoTop + palcoHeight - 26, bayWidth - 12, 4);
         for (let r = 4; r < bayWidth - 14; r += 10) {
-          ctx.fillRect(x + r, palcoTop + palcoHeight - 24, 2, 12);
+          ctx.fillRect(x + r, palcoTop + palcoHeight - 22, 2, 11);
         }
 
         ctx.fillStyle = lerpHex("#141414", "#37425c", t);
-        ctx.fillRect(x + bayWidth - 12, palcoTop + 6, 12, palcoHeight - 10);
+        ctx.fillRect(x + bayWidth - 12, palcoTop + 6, 12, palcoHeight - 8);
       }
 
       // 2. Tendido intermedio
       ctx.fillStyle = lerpHex("#f1f1f1", "#182030", t);
-      ctx.fillRect(0, palcoTop + palcoHeight, canvas.width, 48);
+      ctx.fillRect(0, palcoTop + palcoHeight, canvas.width, 44);
       ctx.fillStyle = lerpHex("#c8c8c8", "#2d3952", t);
-      for (let y = palcoTop + palcoHeight + 12; y < palcoTop + palcoHeight + 48; y += 12) {
+      for (let y = palcoTop + palcoHeight + 11; y < palcoTop + palcoHeight + 44; y += 11) {
         ctx.fillRect(0, y, canvas.width, 1.5);
       }
 
       // 3. Barrera continua
-      const barreraY = 282;
+      const barreraY = 266;
       ctx.fillStyle = lerpHex("#e6e6e6", "#232d42", t);
-      ctx.fillRect(0, barreraY, canvas.width, 32);
+      ctx.fillRect(0, barreraY, canvas.width, 30);
       ctx.fillStyle = lerpHex("#141414", "#7486ad", t);
       ctx.fillRect(0, barreraY, canvas.width, 3);
-      ctx.fillRect(0, barreraY + 32, canvas.width, 3);
+      ctx.fillRect(0, barreraY + 30, canvas.width, 3);
 
       const postStep = 135;
       const postOff = groundOffset % postStep;
       ctx.fillStyle = lerpHex("#141414", "#7486ad", t);
       for (let x = -postOff; x < canvas.width + postStep; x += postStep) {
-        ctx.fillRect(Math.floor(x), barreraY + 3, 3, 29);
+        ctx.fillRect(Math.floor(x), barreraY + 3, 3, 27);
       }
 
-      // 4. Suelo
+      // 4. Suelo y albero con margen inferior visible
+      ctx.fillStyle = lerpHex("#fafafa", "#151c2b", t);
+      ctx.fillRect(0, GROUND_Y, canvas.width, canvas.height - GROUND_Y);
+
       ctx.fillStyle = lerpHex("#111111", "#8ea1c7", t);
       ctx.fillRect(0, GROUND_Y, canvas.width, 3);
 
       ctx.fillStyle = lerpHex("#777777", "#485673", t);
-      for (let i = 0; i < 16; i++) {
+      for (let i = 0; i < 18; i++) {
         const px = ((i * 80) - (groundOffset * 1.15)) % (canvas.width + 80);
         const drawX = px < -20 ? px + canvas.width + 80 : px;
-        ctx.fillRect(Math.floor(drawX), GROUND_Y + 18 + (i % 3) * 18, 22, 3);
+        const py = GROUND_Y + 18 + (i % 4) * 20;
+        if (py < canvas.height - 8) {
+          ctx.fillRect(Math.floor(drawX), py, 22, 3);
+        }
       }
     }
 
@@ -635,7 +631,6 @@
         return count * 12;
       }
 
-      // torero: 2 o 3 juntos
       const count = Math.random() < 0.6 ? 2 : 3;
       const spacing = 74;
       for (let i = 0; i < count; i++) {
@@ -668,6 +663,7 @@
 
     // --- Iniciar / Reiniciar ---
     function startGame() {
+      requestFullscreenSafe();
       gameState = "playing";
       secondsAlive = 0;
       speedTier = 0;
@@ -723,7 +719,6 @@
         groundOffset += speed;
         palcoOffset += speed * 0.28;
 
-        // Alternancia cada 1:30 min (90 s): 0-89 día, 90-179 noche, 180-269 día...
         const cycleIndex = Math.floor(secondsAlive / CYCLE_INTERVAL_SECONDS);
         const isNightNow = cycleIndex % 2 === 1;
         const targetNight = isNightNow ? 1 : 0;
@@ -744,7 +739,6 @@
           if (badgeTimer === 0) modeBadgeEl.classList.remove("visible");
         }
 
-        // Aceleración cada 7 segundos
         const currentTier = Math.floor(secondsAlive / SPEED_INTERVAL_SECONDS);
         if (currentTier > speedTier) {
           speedTier = currentTier;
@@ -825,12 +819,6 @@
     });
 
     // --- Eventos táctiles / clic (Celular y PC) ---
-    jumpBtn.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      jump();
-    });
-
     gameWrapper.addEventListener("pointerdown", (e) => {
       if (gameState === "playing" && e.target.closest("button") === null) {
         e.preventDefault();
