@@ -34,7 +34,6 @@
       background-color: #0d1017;
     }
 
-    /* Contenedor 16:9 escalado completo con margen inferior de seguridad */
     .game-wrapper {
       position: relative;
       width: min(calc(100vw - 12px), calc((100dvh - 16px) * 16 / 9));
@@ -44,10 +43,9 @@
       background-color: #ffffff;
       border: 2px solid #111111;
       overflow: hidden;
-      touch-action: manipulation;
+      touch-action: none;
     }
 
-    /* Al entrar en fullscreen real, ocupa toda la pantalla */
     :fullscreen .game-wrapper,
     :-webkit-full-screen .game-wrapper {
       width: min(100vw, calc(100dvh * 16 / 9));
@@ -78,9 +76,10 @@
     .hud-top-left {
       top: 8px;
       left: 12px;
-      font-size: clamp(12px, 1.7vw, 20px);
+      font-size: clamp(11px, 1.6vw, 18px);
       font-weight: bold;
       padding: 2px 8px;
+      line-height: 1.2;
     }
 
     .hud-title-box {
@@ -99,21 +98,21 @@
     }
 
     .game-subtitle {
-      font-size: clamp(8px, 1vw, 12px);
+      font-size: clamp(8px, 1vw, 11px);
       font-weight: bold;
-      letter-spacing: 2px;
+      letter-spacing: 1.5px;
       color: #444444;
     }
 
     .hud-top-right {
       top: 8px;
       right: 12px;
-      font-size: clamp(12px, 1.7vw, 20px);
+      font-size: clamp(11px, 1.6vw, 18px);
       font-weight: bold;
       padding: 2px 8px;
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
     }
 
     .game-wrapper.night .hud-top-left,
@@ -128,28 +127,128 @@
       color: #b5bfd4;
     }
 
-    .mode-badge {
+    .event-banner {
       position: absolute;
-      top: 48px;
-      right: 12px;
-      z-index: 5;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 6;
       pointer-events: none;
-      font-size: clamp(9px, 1.15vw, 13px);
-      font-weight: bold;
-      letter-spacing: 1.5px;
-      padding: 2px 8px;
-      border: 1px solid #8ea0c4;
-      background: rgba(18, 22, 33, 0.88);
-      color: #e6ecfa;
+      font-size: clamp(11px, 1.5vw, 16px);
+      font-weight: 900;
+      letter-spacing: 2px;
+      padding: 4px 14px;
+      border: 2px solid #111111;
+      background: rgba(255, 255, 255, 0.94);
+      color: #111111;
       opacity: 0;
-      transition: opacity 0.4s ease;
+      transition: opacity 0.25s ease;
+      white-space: nowrap;
     }
 
-    .mode-badge.visible {
+    .game-wrapper.night .event-banner {
+      background: rgba(18, 22, 33, 0.94);
+      color: #f5f7fc;
+      border-color: #c9d4ec;
+    }
+
+    .event-banner.visible {
       opacity: 1;
     }
 
-    /* Pantallas superpuestas (Inicio y Game Over) */
+    /* Controles táctiles móviles (activos en Corridas 4 y 5) */
+    .touch-controls {
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      pointer-events: none;
+      display: none;
+    }
+
+    @media (hover: none), (pointer: coarse), (max-width: 900px) {
+      .touch-controls.active.controls-unlocked {
+        display: block;
+      }
+    }
+
+    .wheel-pad {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      width: clamp(92px, 15vw, 126px);
+      height: clamp(92px, 15vw, 126px);
+      border-radius: 50%;
+      background: rgba(17, 17, 17, 0.28);
+      border: 2px solid rgba(17, 17, 17, 0.72);
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    .game-wrapper.night .wheel-pad {
+      background: rgba(220, 230, 255, 0.16);
+      border-color: rgba(210, 225, 255, 0.7);
+    }
+
+    .wheel-arrows {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      color: #111111;
+      font-weight: 900;
+      font-size: clamp(11px, 1.5vw, 15px);
+    }
+
+    .game-wrapper.night .wheel-arrows {
+      color: #eef3ff;
+    }
+
+    .wheel-arrows .w-left { position: absolute; left: 7px; top: 50%; transform: translateY(-50%); }
+    .wheel-arrows .w-right { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); }
+    .wheel-arrows .w-up { position: absolute; top: 5px; left: 50%; transform: translateX(-50%); }
+    .wheel-arrows .w-down { position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%); }
+
+    .joystick-knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 38%;
+      height: 38%;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      background: #111111;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+    }
+
+    .game-wrapper.night .joystick-knob {
+      background: #e6eeff;
+      border-color: #111622;
+    }
+
+    .jump-pad-btn {
+      position: absolute;
+      right: 16px;
+      bottom: 18px;
+      width: clamp(66px, 11vw, 94px);
+      height: clamp(66px, 11vw, 94px);
+      border-radius: 50%;
+      background: rgba(17, 17, 17, 0.85);
+      color: #ffffff;
+      border: 2.5px solid #ffffff;
+      font-family: "Courier New", Courier, monospace;
+      font-size: clamp(10px, 1.3vw, 14px);
+      font-weight: 900;
+      letter-spacing: 1px;
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    .jump-pad-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Pantallas superpuestas */
     .overlay {
       position: fixed;
       inset: 0;
@@ -187,7 +286,7 @@
     .overlay p {
       font-size: clamp(12px, 1.7vw, 19px);
       color: #333333;
-      max-width: 780px;
+      max-width: 820px;
       line-height: 1.5;
       margin-bottom: 18px;
     }
@@ -210,6 +309,7 @@
       font-weight: bold;
       color: #111111;
       margin-bottom: 12px;
+      line-height: 1.4;
     }
 
     .action-btn {
@@ -242,6 +342,87 @@
       color: #111111;
     }
 
+    /* Teclado numérico táctil para atajos (6 toques al centro) */
+    .keypad-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(13, 16, 23, 0.72);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 40;
+      padding: 16px;
+    }
+
+    .keypad-modal.hidden {
+      display: none;
+    }
+
+    .keypad-box {
+      width: min(320px, 94vw);
+      background: #ffffff;
+      color: #111111;
+      border: 3px solid #111111;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .keypad-title {
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      margin-bottom: 8px;
+    }
+
+    .keypad-display {
+      width: 100%;
+      padding: 8px 10px;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 6px;
+      text-align: center;
+      border: 2px solid #111111;
+      background: #f4f5f7;
+      margin-bottom: 10px;
+      min-height: 44px;
+    }
+
+    .keypad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .keypad-btn {
+      padding: 12px 0;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 18px;
+      font-weight: 900;
+      background: #ffffff;
+      color: #111111;
+      border: 2px solid #111111;
+      cursor: pointer;
+    }
+
+    .keypad-btn:active {
+      background: #111111;
+      color: #ffffff;
+    }
+
+    .keypad-btn.primary {
+      background: #111111;
+      color: #ffffff;
+    }
+
+    .keypad-status {
+      font-size: 11px;
+      color: #444444;
+      min-height: 16px;
+      margin-top: 4px;
+    }
+
     @media (orientation: landscape) and (max-height: 520px) {
       .game-wrapper {
         width: min(calc(100vw - 8px), calc((100dvh - 8px) * 16 / 9));
@@ -252,38 +433,76 @@
 </head>
 <body>
   <div class="game-wrapper" id="gameWrapper">
-    <div class="hud-top-left" id="lifeSeconds">0.0 s</div>
+    <div class="hud-top-left" id="lifeHud">0.0 s</div>
 
     <div class="hud-title-box">
       <div class="game-title">TORO RUNNER</div>
-      <div class="game-subtitle">LUCHANDO POR VIVIR</div>
+      <div class="game-subtitle" id="tercioHud">LUCHANDO POR VIVIR</div>
     </div>
 
-    <div class="hud-top-right" id="bullLives">♥ 1</div>
-    <div class="mode-badge" id="modeBadge">MODO NOCTURNO</div>
+    <div class="hud-top-right" id="rightHud">C1 · ♥ 1</div>
+    <div class="event-banner" id="eventBanner">TERCIO DE VARAS</div>
 
     <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+    <!-- Controles táctiles móviles (se desbloquean en Corridas 4 y 5) -->
+    <div class="touch-controls" id="touchControls">
+      <div class="wheel-pad" id="wheelPad" aria-label="Joystick de desplazamiento">
+        <div class="wheel-arrows">
+          <span class="w-up">▲</span>
+          <span class="w-down">▼</span>
+          <span class="w-left">◀</span>
+          <span class="w-right">▶</span>
+        </div>
+        <div class="joystick-knob" id="joystickKnob"></div>
+      </div>
+      <button class="jump-pad-btn" id="jumpPadBtn" type="button">SALTAR</button>
+    </div>
   </div>
 
-  <!-- Pantalla inicial a viewport completo -->
+  <!-- Pantalla inicial -->
   <div class="overlay" id="startScreen">
     <h1>TORO RUNNER</h1>
     <div class="sub">LUCHANDO POR VIVIR</div>
     <p>
-      Salta toreros, banderillas y espadas.<br />
+      Salta toreros, varas, banderillas y espadas.<br />
       Pulsa la <strong>BARRA ESPACIADORA</strong> o toca la <strong>PANTALLA</strong> para saltar.
     </p>
     <button class="action-btn" id="startBtn" type="button">INICIAR</button>
   </div>
 
-  <!-- Pantalla de fin de juego a viewport completo -->
+  <!-- Teclado numérico oculto (6 toques al centro de la pantalla) -->
+  <div class="keypad-modal hidden" id="keypadModal" role="dialog" aria-modal="true" aria-label="Clave de corrida">
+    <div class="keypad-box">
+      <div class="keypad-title">INGRESAR CLAVE DE CORRIDA</div>
+      <div class="keypad-display" id="keypadDisplay">----</div>
+      <div class="keypad-grid">
+        <button class="keypad-btn" type="button" data-key="1">1</button>
+        <button class="keypad-btn" type="button" data-key="2">2</button>
+        <button class="keypad-btn" type="button" data-key="3">3</button>
+        <button class="keypad-btn" type="button" data-key="4">4</button>
+        <button class="keypad-btn" type="button" data-key="5">5</button>
+        <button class="keypad-btn" type="button" data-key="6">6</button>
+        <button class="keypad-btn" type="button" data-key="7">7</button>
+        <button class="keypad-btn" type="button" data-key="8">8</button>
+        <button class="keypad-btn" type="button" data-key="9">9</button>
+        <button class="keypad-btn" type="button" id="keypadClear">CLR</button>
+        <button class="keypad-btn" type="button" data-key="0">0</button>
+        <button class="keypad-btn primary" type="button" id="keypadEnter">IR</button>
+      </div>
+      <button class="keypad-btn" type="button" id="keypadClose" style="width: 100%;">CERRAR</button>
+      <div class="keypad-status" id="keypadStatus">Claves: 661, 662, 663, 664, 665</div>
+    </div>
+  </div>
+
+  <!-- Pantalla de fin de juego -->
   <div class="overlay hidden" id="gameOverScreen">
     <p class="game-over-msg">
       EL ARTE NO SANGRA.<br />
       LA CULTURA NO TORTURA.<br />
       LOS TOROS MERECEN VIVIR
     </p>
-    <div class="stats-final" id="finalTimeText">Duración: 0.0 s</div>
+    <div class="stats-final" id="finalStatsText">Duración: 0.0 s</div>
     <button class="action-btn" id="restartBtn" type="button">VOLVER A JUGAR</button>
     <div class="credits">
       <strong>DESARROLLADO POR:</strong> LIBARDO ARTURO DE LA CRUZ ESCOBAR<br />
@@ -297,33 +516,75 @@
     const ctx = canvas.getContext("2d");
 
     const gameWrapper = document.getElementById("gameWrapper");
-    const lifeSecondsEl = document.getElementById("lifeSeconds");
-    const bullLivesEl = document.getElementById("bullLives");
-    const modeBadgeEl = document.getElementById("modeBadge");
+    const lifeHudEl = document.getElementById("lifeHud");
+    const tercioHudEl = document.getElementById("tercioHud");
+    const rightHudEl = document.getElementById("rightHud");
+    const eventBannerEl = document.getElementById("eventBanner");
+    const touchControlsEl = document.getElementById("touchControls");
+    const wheelPadEl = document.getElementById("wheelPad");
+    const joystickKnobEl = document.getElementById("joystickKnob");
+    const jumpPadBtn = document.getElementById("jumpPadBtn");
     const startScreen = document.getElementById("startScreen");
     const gameOverScreen = document.getElementById("gameOverScreen");
     const startBtn = document.getElementById("startBtn");
     const restartBtn = document.getElementById("restartBtn");
-    const finalTimeText = document.getElementById("finalTimeText");
+    const finalStatsText = document.getElementById("finalStatsText");
 
+    const keypadModal = document.getElementById("keypadModal");
+    const keypadDisplay = document.getElementById("keypadDisplay");
+    const keypadStatus = document.getElementById("keypadStatus");
+    const keypadClear = document.getElementById("keypadClear");
+    const keypadEnter = document.getElementById("keypadEnter");
+    const keypadClose = document.getElementById("keypadClose");
+
+    // --- Audio Web Audio API (Clarín + FX) ---
     let audioCtx = null;
-    function playTone(freqStart, freqEnd, duration, type = "square", volume = 0.06) {
+    function getAudioCtx() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(freqStart, freqEnd, duration, type = "square", volume = 0.055, delay = 0) {
       try {
-        if (!audioCtx) {
-          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        }
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
+        const ac = getAudioCtx();
+        const start = ac.currentTime + delay;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
         osc.type = type;
-        osc.frequency.setValueAtTime(freqStart, audioCtx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(freqEnd, audioCtx.currentTime + duration);
-        gain.gain.setValueAtTime(volume, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.frequency.setValueAtTime(freqStart, start);
+        osc.frequency.exponentialRampToValueAtTime(freqEnd, start + duration);
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.linearRampToValueAtTime(volume, start + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
         osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + duration);
+        gain.connect(ac.destination);
+        osc.start(start);
+        osc.stop(start + duration + 0.02);
       } catch (e) {}
+    }
+
+    function playClarin(mode = "tercio") {
+      if (mode === "mini") {
+        playTone(587.3, 587.3, 0.14, "sawtooth", 0.045, 0);
+        playTone(784.0, 784.0, 0.22, "sawtooth", 0.05, 0.15);
+        return;
+      }
+      if (mode === "salvo") {
+        playTone(523.25, 523.25, 0.12, "triangle", 0.06, 0);
+        playTone(659.25, 659.25, 0.12, "triangle", 0.06, 0.13);
+        playTone(783.99, 783.99, 0.14, "triangle", 0.065, 0.26);
+        playTone(1046.5, 1046.5, 0.34, "triangle", 0.07, 0.41);
+        return;
+      }
+      playTone(587.3, 587.3, 0.13, "sawtooth", 0.045, 0);
+      playTone(587.3, 587.3, 0.11, "sawtooth", 0.045, 0.15);
+      playTone(784.0, 784.0, 0.18, "sawtooth", 0.055, 0.28);
+      playTone(987.8, 987.8, 0.28, "sawtooth", 0.055, 0.48);
     }
 
     function requestFullscreenSafe() {
@@ -350,29 +611,159 @@
       return `${mins}:${secs.toString().padStart(2, "0")} min`;
     }
 
+    // --- Constantes ---
     const GROUND_Y = 426;
     const GRAVITY = 0.9;
     const JUMP_FORCE = -17.5;
-    const BASE_SPEED = 7.2;
-    const SPEED_STEP = 1.05;
-    const SPEED_INTERVAL_SECONDS = 7;
-    const HARD_WAVE_SECONDS = 30;
-    const CYCLE_INTERVAL_SECONDS = 90;
+    const HIGH_JUMP_FORCE = -21.2;
+    const FAST_FALL_GRAVITY = 2.4;
+    const BASE_SPEED = 7.0;
+    const CORRIDA_DURATION = 82;
+    const BULL_BASE_X = 118;
+    const BULL_MIN_X = 46;
+    const BULL_MAX_X = 420;
+    const BULL_MOVE_SPEED = 5.4;
 
     let gameState = "start";
-    let secondsAlive = 0;
-    let speedTier = 0;
+    let totalSeconds = 0;
+    let corrida = 1;
+    let corridaTime = 0;
+    let tercio = 1;
+    let bonusScore = 0;
     let speed = BASE_SPEED;
-    let spawnTimer = 0;
+    let spawnTimer = 60;
+    let pauseSpawnTimer = 0;
     let lastTime = 0;
     let animFrame = 0;
     let palcoOffset = 0;
     let groundOffset = 0;
     let obstacles = [];
+    let projectiles = [];
     let dustParticles = [];
     let nightBlend = 0;
-    let lastCycleIsNight = false;
-    let badgeTimer = 0;
+    let bannerTimer = 0;
+    let handkerchiefTimer = 0;
+    let creatorCodeBuffer = "";
+    let fired = {};
+
+    const keys = { left: false, right: false, down: false };
+    let joyX = 0;
+    let joyY = 0;
+    let joyPointerId = null;
+
+    // Detector de 6 toques al centro de la pantalla (celular / tablet)
+    let centerTapCount = 0;
+    let centerTapTimer = null;
+    let keypadCode = "";
+
+    function controlsEnabled() {
+      return corrida >= 4;
+    }
+
+    function syncControlsUI() {
+      touchControlsEl.classList.add("active");
+      if (controlsEnabled() && (corrida > 4 || corridaTime >= 2)) {
+        touchControlsEl.classList.add("controls-unlocked");
+      } else {
+        touchControlsEl.classList.remove("controls-unlocked");
+        resetJoystick();
+      }
+    }
+
+    function resetCorridaFlags() {
+      fired = {
+        clarinVara: false,
+        c4JoystickNotice: false,
+        banderillas: false,
+        muerte: false,
+        aviso1: false,
+        aviso2: false,
+        aviso3: false
+      };
+    }
+
+    function showBanner(text, durationSec = 1.4, showPanuelo = false) {
+      eventBannerEl.textContent = text;
+      eventBannerEl.classList.add("visible");
+      bannerTimer = Math.round(durationSec * 60);
+      if (showPanuelo) {
+        handkerchiefTimer = Math.round(2.5 * 60);
+      }
+    }
+
+    function computeTargetSpeed() {
+      // Escalada clara por corrida y por tercio (con tope seguro para que siga saltable)
+      const corridaFactor = (corrida - 1) * 0.18;
+      const tercioFactor = (tercio - 1) * 0.09;
+      const raw = BASE_SPEED * (1 + corridaFactor + tercioFactor);
+      return Math.min(14.5, raw);
+    }
+
+    function jumpToCorrida(targetCorrida) {
+      requestFullscreenSafe();
+      getAudioCtx();
+      gameState = "playing";
+      corrida = targetCorrida;
+      corridaTime = 0;
+      tercio = 1;
+      speed = computeTargetSpeed();
+      spawnTimer = 52;
+      pauseSpawnTimer = 30;
+      obstacles = [];
+      projectiles = [];
+      dustParticles = [];
+      nightBlend = 0;
+      handkerchiefTimer = 0;
+      resetCorridaFlags();
+      fired.clarinVara = true;
+
+      bull.x = BULL_BASE_X;
+      bull.y = GROUND_Y - bull.height;
+      bull.vy = 0;
+      bull.grounded = true;
+      lastTime = performance.now();
+
+      gameWrapper.classList.remove("night");
+      document.body.classList.remove("night-body");
+      syncControlsUI();
+      tercioHudEl.textContent = "TERCIO DE VARAS";
+      rightHudEl.textContent = `C${corrida} · ${speed.toFixed(1)}x`;
+      startScreen.classList.add("hidden");
+      gameOverScreen.classList.add("hidden");
+      keypadModal.classList.add("hidden");
+
+      playClarin("tercio");
+      if (corrida === 4) {
+        fired.c4JoystickNotice = true;
+        showBanner(`JOYSTICK DESBLOQUEADO · VEL ${speed.toFixed(1)}`, 2.0, false);
+      } else if (corrida >= 5) {
+        showBanner(`CORRIDA 5 (DRONES) · VEL ${speed.toFixed(1)}`, 1.8, false);
+      } else {
+        showBanner(`CORRIDA ${corrida} · VEL ${speed.toFixed(1)}`, 1.8, false);
+      }
+    }
+
+    function handleCodeString(code) {
+      const map = {
+        "661": 1, "6661": 1,
+        "662": 2, "6662": 2,
+        "663": 3, "6663": 3,
+        "664": 4, "6664": 4,
+        "665": 5, "6665": 5
+      };
+      if (map[code]) {
+        jumpToCorrida(map[code]);
+        return true;
+      }
+      return false;
+    }
+
+    function openKeypad() {
+      keypadCode = "";
+      keypadDisplay.textContent = "----";
+      keypadStatus.textContent = "Claves: 661, 662, 663, 664, 665";
+      keypadModal.classList.remove("hidden");
+    }
 
     function drawPixelSprite(grid, x, y, pixelSize, palette) {
       const px = Math.round(pixelSize);
@@ -390,13 +781,8 @@
       }
     }
 
-    const bullPalette = {
-      B: "#000000",
-      H: "#7d7d7d",
-      E: "#424242",
-      W: "#c9ced9"
-    };
-
+    // --- Sprites ---
+    const bullPalette = { B: "#000000", H: "#7d7d7d", E: "#424242", W: "#c9ced9" };
     const bullFrame1 = [
       "........H........H",
       "........HHBBB...HH",
@@ -410,7 +796,6 @@
       "...BB.BB.BB.BB....",
       "...B..B..B..B....."
     ];
-
     const bullFrame2 = [
       "........H........H",
       "........HHBBB...HH",
@@ -424,10 +809,9 @@
       "...B..BB.BB..BB...",
       ".....B....B...B..."
     ];
-
     const BULL_PX = 6;
     const bull = {
-      x: 118,
+      x: BULL_BASE_X,
       y: GROUND_Y - bullFrame1.length * BULL_PX,
       width: bullFrame1[0].length * BULL_PX,
       height: bullFrame1.length * BULL_PX,
@@ -435,14 +819,8 @@
       grounded: true
     };
 
-    const toreroPalette = {
-      S: "#A6A19F",
-      H: "#0b0b0b",
-      G: "#2e2e2e",
-      C: "#54090E",
-      B: "#000000"
-    };
-
+    const toreroPalette = { S: "#A6A19F", H: "#0b0b0b", G: "#2e2e2e", C: "#54090E", B: "#000000" };
+    const matadorNightPalette = { S: "#e8d5c4", H: "#1c2230", G: "#f2f5fa", C: "#ff4757", B: "#d0d8e8", M: "#e6edf8" };
     const toreroSprite = [
       "...HHH...",
       "...SSS...",
@@ -454,15 +832,55 @@
       "...B.B...",
       "..BB.BB.."
     ];
+    const matadorSwordSprite = [
+      "...HHH..M",
+      "...SSS..M",
+      "..GGGGG.M",
+      "CCCCCCCCC",
+      ".GGGGGGG.",
+      ".GGGGGGG.",
+      "...B.B...",
+      "...B.B...",
+      "..BB.BB.."
+    ];
 
-    const banderillaPalette = {
-      W: "#999999",
-      R: "#54090E",
-      Y: "#555555",
-      M: "#54090E"
-    };
+    const shooterToreroPalette = { S: "#f2d6c2", H: "#1b2230", G: "#ff5252", C: "#dfe6e9", M: "#2d3436", B: "#111111" };
+    const shooterToreroSprite = [
+      "...HHH...",
+      "...SSS...",
+      "..GGGGG..",
+      "CCCCCMMMM",
+      ".CCCC.MM.",
+      ".CCCC....",
+      "...B.B...",
+      "...B.B...",
+      "..BB.BB.."
+    ];
 
-    const banderillaSprite = [
+    const varaPalette = { W: "#5c3b20", M: "#3b3f47", R: "#8c1d18" };
+    const varaSprite = [
+      "M.......",
+      ".WM.....",
+      "..W.....",
+      "...W....",
+      "....WR..",
+      ".....W..",
+      "......W.",
+      ".......W"
+    ];
+
+    const banderillaPalette = { W: "#999999", R: "#8c1d18", M: "#54090E" };
+    const banderillaSingleSprite = [
+      "...R...",
+      "..RRR..",
+      "..WWW..",
+      "..WWW..",
+      "..RRR..",
+      "..RRR..",
+      "..MMM..",
+      "...M..."
+    ];
+    const banderillaDoubleSprite = [
       ".R....R.",
       "RRR..RRR",
       "WWW..WWW",
@@ -473,12 +891,19 @@
       ".M....M."
     ];
 
-    const swordPalette = {
-      M: "#555555",
-      G: "#111111",
-      R: "#000000"
-    };
+    const banderilleroPalette = { S: "#a68a7a", H: "#111111", G: "#3a4a5e", R: "#8c1d18", B: "#111111" };
+    const banderilleroSprite = [
+      "R..HHH..R",
+      ".R.SSS.R.",
+      "..GGGGG..",
+      "..GGGGG..",
+      "...GGG...",
+      "...B.B...",
+      "...B.B...",
+      "..BB.BB.."
+    ];
 
+    const swordPalette = { M: "#9aa6bd", G: "#e0e6f2", R: "#ff5c6c" };
     const swordSprite = [
       "...M...",
       "...M...",
@@ -488,6 +913,48 @@
       ".GGGGG.",
       "...R...",
       "...R..."
+    ];
+
+    const picadorPalette = {
+      H: "#4a3222",
+      K: "#2b1c12",
+      S: "#e0c3a8",
+      A: "#374151",
+      L: "#f3f4f6",
+      W: "#784922",
+      M: "#cbd5e1"
+    };
+    const picadorSprite = [
+      "....AA......M...",
+      "....SS.....W....",
+      "...AAAA...W.....",
+      "...AALAA.W......",
+      "....LLLLWW......",
+      "..HHHHHHHH......",
+      ".HHHHHHHHHH.....",
+      "HHHHHHHHHHHH....",
+      "HH..HH..HH.HH...",
+      "KK..KK..KK.KK..."
+    ];
+
+    const machinePalette = { G: "#434c5e", D: "#232833", R: "#d63031", M: "#b2bec3" };
+    const machineSprite = [
+      "..RRRR..",
+      ".GGGGGG.",
+      "MMMMMMMM",
+      ".GDDDDG.",
+      ".GGGGGG.",
+      ".D.DD.D.",
+      "DD.DD.DD"
+    ];
+
+    const dronePalette = { R: "#ff4757", B: "#2f3542", L: "#dfe4ea", W: "#70a1ff" };
+    const droneSprite = [
+      "WW..BBBB..WW",
+      "WWWWBBBBWWWW",
+      "..BBLRRLLBB.",
+      "...BBBBBB...",
+      "....R..R...."
     ];
 
     function lerp(a, b, t) {
@@ -501,6 +968,53 @@
       const g = Math.round(lerp((a >> 8) & 255, (b >> 8) & 255, t));
       const bl = Math.round(lerp(a & 255, b & 255, t));
       return `rgb(${r}, ${g}, ${bl})`;
+    }
+
+    // Pañuelo blanco en el centro de la pantalla (sin mástil)
+    function drawCenterHandkerchief() {
+      const cx = canvas.width * 0.5;
+      const cy = canvas.height * 0.48;
+      const w = 104;
+      const h = 76;
+      const x0 = cx - w * 0.5;
+      const y0 = cy - h * 0.5;
+
+      ctx.save();
+      ctx.beginPath();
+      const cols = 16;
+      for (let i = 0; i <= cols; i++) {
+        const u = i / cols;
+        const px = x0 + u * w;
+        const wave = Math.sin(animFrame * 0.22 - u * 4.2) * (3 + u * 6);
+        const py = y0 + wave;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      for (let i = cols; i >= 0; i--) {
+        const u = i / cols;
+        const px = x0 + u * w;
+        const wave = Math.sin(animFrame * 0.22 - u * 4.2 + 0.6) * (3 + u * 6);
+        const py = y0 + h + wave;
+        ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = "#111111";
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(17, 17, 17, 0.25)";
+      ctx.lineWidth = 1.5;
+      for (let f = 1; f <= 3; f++) {
+        const fy = y0 + (h * f) / 4;
+        ctx.beginPath();
+        ctx.moveTo(x0 + 8, fy);
+        ctx.quadraticCurveTo(cx, fy + Math.sin(animFrame * 0.22 + f) * 6, x0 + w - 8, fy);
+        ctx.stroke();
+      }
+      ctx.restore();
     }
 
     function drawBackground() {
@@ -590,53 +1104,168 @@
           ctx.fillRect(Math.round(drawX), py, 22, 3);
         }
       }
+
+      if (handkerchiefTimer > 0) {
+        drawCenterHandkerchief();
+      }
+    }
+
+    function getSafeJumpFrames() {
+      const airFrames = Math.ceil((2 * Math.abs(JUMP_FORCE)) / GRAVITY);
+      const speedScale = Math.max(0.75, BASE_SPEED / speed);
+      const corridaTighten = Math.min(8, (corrida - 1) * 2);
+      return Math.round(airFrames * speedScale) + Math.max(14, 24 - corridaTighten);
     }
 
     function pushObstacle(type, x) {
-      if (type === "torero") {
-        obstacles.push({ type, x, y: GROUND_Y - 63, width: 63, height: 63, pixelSize: 7 });
-      } else if (type === "banderillas") {
+      if (type === "vara") {
         obstacles.push({ type, x, y: GROUND_Y - 56, width: 56, height: 56, pixelSize: 7 });
-      } else {
+      } else if (type === "torero") {
+        obstacles.push({ type, x, y: GROUND_Y - 63, width: 63, height: 63, pixelSize: 7 });
+      } else if (type === "matador") {
+        obstacles.push({ type, x, y: GROUND_Y - 63, width: 63, height: 63, pixelSize: 7 });
+      } else if (type === "shooter_torero") {
+        obstacles.push({ type, x, y: GROUND_Y - 63, width: 63, height: 63, pixelSize: 7, firedShot: false });
+      } else if (type === "banderilla_single") {
         obstacles.push({ type, x, y: GROUND_Y - 56, width: 49, height: 56, pixelSize: 7 });
+      } else if (type === "banderilla_double") {
+        obstacles.push({ type, x, y: GROUND_Y - 56, width: 56, height: 56, pixelSize: 7 });
+      } else if (type === "banderillero") {
+        obstacles.push({ type, x, y: GROUND_Y - 56, width: 63, height: 56, pixelSize: 7 });
+      } else if (type === "espada") {
+        obstacles.push({ type, x, y: GROUND_Y - 56, width: 49, height: 56, pixelSize: 7 });
+      } else if (type === "picador") {
+        obstacles.push({ type, x, y: GROUND_Y - 70, width: 112, height: 70, pixelSize: 7 });
+      } else if (type === "machine_vara" || type === "machine_band") {
+        obstacles.push({ type, x, y: GROUND_Y - 49, width: 56, height: 49, pixelSize: 7, firedShot: false });
+      } else if (type === "drone") {
+        const bands = [GROUND_Y - 78, 265, 168];
+        const baseY = bands[Math.floor(Math.random() * bands.length)];
+        obstacles.push({
+          type,
+          x,
+          baseY,
+          y: baseY,
+          width: 84,
+          height: 35,
+          pixelSize: 7,
+          firedShot: false,
+          phase: Math.random() * 6.28,
+          bobAmp: 22 + Math.random() * 20
+        });
       }
     }
 
-    function spawnObstacle() {
-      const types = ["torero", "banderillas", "espada"];
-      const type = types[Math.floor(Math.random() * types.length)];
-      const baseX = canvas.width + 24;
-      const isHardWave = secondsAlive >= HARD_WAVE_SECONDS;
+    function randInt(min, max) {
+      return min + Math.floor(Math.random() * (max - min + 1));
+    }
 
-      if (!isHardWave) {
-        pushObstacle(type, baseX);
-        return 0;
-      }
+    function spawnWave() {
+      const baseX = canvas.width + 28;
+      let extraGapFrames = 0;
 
-      if (type === "espada") {
-        const count = Math.random() < 0.55 ? 2 : 3;
-        const spacing = 58;
-        for (let i = 0; i < count; i++) {
-          pushObstacle("espada", baseX + i * spacing);
+      if (corrida >= 5) {
+        pushObstacle("drone", baseX);
+        if (Math.random() < 0.5) {
+          pushObstacle("drone", baseX + 260);
+          extraGapFrames = 32;
         }
-        return count * 14;
+        return getSafeJumpFrames() + extraGapFrames + randInt(16, 38);
       }
 
-      if (type === "banderillas") {
-        const count = Math.random() < 0.55 ? 4 : 6;
-        const spacing = 52;
-        for (let i = 0; i < count; i++) {
-          pushObstacle("banderillas", baseX + i * spacing);
+      if (corrida === 4) {
+        const pick = Math.random();
+        if (tercio === 1) {
+          if (pick < 0.55) {
+            pushObstacle("machine_vara", baseX);
+            extraGapFrames = 24;
+          } else {
+            pushObstacle("shooter_torero", baseX);
+            extraGapFrames = 26;
+          }
+        } else if (tercio === 2) {
+          if (pick < 0.58) {
+            pushObstacle("machine_band", baseX);
+            extraGapFrames = 24;
+          } else {
+            pushObstacle("shooter_torero", baseX);
+            extraGapFrames = 26;
+          }
+        } else {
+          if (pick < 0.5) {
+            pushObstacle("shooter_torero", baseX);
+            extraGapFrames = 26;
+          } else {
+            pushObstacle("machine_vara", baseX);
+            pushObstacle("machine_band", baseX + 260);
+            extraGapFrames = 32;
+          }
         }
-        return count * 12;
+        return getSafeJumpFrames() + extraGapFrames + randInt(14, 38);
       }
 
-      const count = Math.random() < 0.6 ? 2 : 3;
-      const spacing = 74;
-      for (let i = 0; i < count; i++) {
-        pushObstacle("torero", baseX + i * spacing);
+      if (tercio === 1) {
+        const roll = Math.random();
+        if (corrida === 1) {
+          pushObstacle(roll < 0.35 ? "torero" : "vara", baseX);
+        } else if (corrida === 2) {
+          if (roll < 0.25) {
+            pushObstacle("vara", baseX);
+            pushObstacle("espada", baseX + 240);
+            extraGapFrames = 28;
+          } else if (roll < 0.45) {
+            pushObstacle("torero", baseX);
+          } else {
+            pushObstacle("vara", baseX);
+            pushObstacle("vara", baseX + 44);
+            extraGapFrames = 14;
+          }
+        } else {
+          if (roll < 0.45) {
+            pushObstacle("picador", baseX);
+            extraGapFrames = 26;
+          } else if (roll < 0.65) {
+            pushObstacle("vara", baseX);
+          } else {
+            pushObstacle("vara", baseX);
+            pushObstacle("vara", baseX + 38);
+            pushObstacle("vara", baseX + 76);
+            extraGapFrames = 20;
+          }
+        }
+      } else if (tercio === 2) {
+        const count =
+          corrida === 1 ? randInt(1, 2) :
+          corrida === 2 ? randInt(2, 4) :
+          randInt(3, 6);
+        const spacing = count >= 5 ? 54 : 62;
+        for (let i = 0; i < count; i++) {
+          const type = i % 2 === 0 ? "banderilla_single" : "banderilla_double";
+          pushObstacle(type, baseX + i * spacing);
+        }
+        extraGapFrames = count * 9 + (count >= 4 ? 16 : 0);
+      } else {
+        const avisoBoost = fired.aviso2 ? 1 : 0;
+        const roll = Math.random();
+        if (roll < 0.35) {
+          pushObstacle("matador", baseX);
+          extraGapFrames = 16;
+        } else {
+          const count = randInt(1, Math.min(4, 2 + avisoBoost));
+          for (let i = 0; i < count; i++) {
+            pushObstacle("espada", baseX + i * 62);
+          }
+          extraGapFrames = count * 8;
+        }
       }
-      return count * 16;
+
+      return getSafeJumpFrames() + extraGapFrames + randInt(16, 42);
+    }
+
+    function hasIncomingPicador() {
+      return obstacles.some(
+        (o) => o.type === "picador" && o.x > bull.x - 10 && o.x < bull.x + 250
+      );
     }
 
     function jump() {
@@ -645,9 +1274,9 @@
         return;
       }
       if (gameState === "playing" && bull.grounded) {
-        bull.vy = JUMP_FORCE;
+        bull.vy = hasIncomingPicador() ? HIGH_JUMP_FORCE : JUMP_FORCE;
         bull.grounded = false;
-        playTone(220, 520, 0.14, "square", 0.06);
+        playTone(bull.vy === HIGH_JUMP_FORCE ? 280 : 220, 560, 0.15, "square", 0.06);
         for (let i = 0; i < 6; i++) {
           dustParticles.push({
             x: bull.x + 20 + Math.random() * 40,
@@ -662,16 +1291,25 @@
 
     function startGame() {
       requestFullscreenSafe();
+      getAudioCtx();
       gameState = "playing";
-      secondsAlive = 0;
-      speedTier = 0;
+      totalSeconds = 0;
+      corrida = 1;
+      corridaTime = 0;
+      tercio = 1;
+      bonusScore = 0;
       speed = BASE_SPEED;
-      spawnTimer = 60;
+      spawnTimer = 70;
+      pauseSpawnTimer = 0;
       obstacles = [];
+      projectiles = [];
       dustParticles = [];
       nightBlend = 0;
-      lastCycleIsNight = false;
-      badgeTimer = 0;
+      bannerTimer = 0;
+      handkerchiefTimer = 0;
+      resetCorridaFlags();
+
+      bull.x = BULL_BASE_X;
       bull.y = GROUND_Y - bull.height;
       bull.vy = 0;
       bull.grounded = true;
@@ -679,24 +1317,29 @@
 
       gameWrapper.classList.remove("night");
       document.body.classList.remove("night-body");
-      modeBadgeEl.classList.remove("visible");
-      lifeSecondsEl.textContent = "0.0 s";
-      bullLivesEl.textContent = "♥ 1";
+      syncControlsUI();
+      eventBannerEl.classList.remove("visible");
+      lifeHudEl.textContent = "0.0 s";
+      tercioHudEl.textContent = "TERCIO DE VARAS";
+      rightHudEl.textContent = "C1 · 7.0x";
       startScreen.classList.add("hidden");
       gameOverScreen.classList.add("hidden");
+      keypadModal.classList.add("hidden");
     }
 
     function triggerGameOver() {
       gameState = "gameover";
-      bullLivesEl.textContent = "♥ 0";
-      finalTimeText.textContent = `Duración: ${formatDuration(secondsAlive)}`;
+      rightHudEl.textContent = `C${corrida} · ♥ 0`;
+      const score = Math.floor(totalSeconds * 10) + bonusScore;
+      finalStatsText.innerHTML =
+        `Duración: ${formatDuration(totalSeconds)} · Corrida ${corrida}<br />Puntaje: ${score}`;
       playTone(180, 60, 0.35, "sawtooth", 0.08);
       gameOverScreen.classList.remove("hidden");
     }
 
     function checkCollision(a, b) {
-      const padX = 12;
-      const padY = 8;
+      const padX = b.type && b.type.startsWith("banderilla") ? 20 : 13;
+      const padY = b.type && b.type.startsWith("banderilla") ? 16 : 9;
       return (
         a.x + padX < b.x + b.width - padX &&
         a.x + a.width - padX > b.x + padX &&
@@ -705,46 +1348,106 @@
       );
     }
 
+    function updateProtocol() {
+      if (corridaTime >= 2 && !fired.clarinVara) {
+        fired.clarinVara = true;
+        playClarin("tercio");
+        if (corrida === 4) {
+          fired.c4JoystickNotice = true;
+          syncControlsUI();
+          showBanner("JOYSTICK DESBLOQUEADO", 2.0, false);
+        } else {
+          showBanner(`CORRIDA ${corrida} · TERCIO DE VARAS`, 1.2, false);
+        }
+        tercioHudEl.textContent = "TERCIO DE VARAS";
+      }
+
+      if (corridaTime >= 24 && !fired.banderillas) {
+        fired.banderillas = true;
+        tercio = 2;
+        pauseSpawnTimer = 60;
+        playClarin("tercio");
+        showBanner("TERCIO DE BANDERILLAS", 1.5, true);
+        tercioHudEl.textContent = "TERCIO DE BANDERILLAS";
+      }
+
+      if (corridaTime >= 51 && !fired.muerte) {
+        fired.muerte = true;
+        tercio = 3;
+        pauseSpawnTimer = 45;
+        gameWrapper.classList.add("night");
+        document.body.classList.add("night-body");
+        playClarin("tercio");
+        showBanner("TERCIO DE MUERTE", 1.5, false);
+        tercioHudEl.textContent = "TERCIO DE MUERTE";
+      }
+
+      if (corridaTime >= 62 && !fired.aviso1) {
+        fired.aviso1 = true;
+        playClarin("mini");
+        showBanner("1.ER AVISO", 1.1, false);
+      }
+
+      if (corridaTime >= 72 && !fired.aviso2) {
+        fired.aviso2 = true;
+        playClarin("mini");
+        showBanner("2.º AVISO", 1.1, false);
+      }
+
+      if (corridaTime >= CORRIDA_DURATION && !fired.aviso3) {
+        fired.aviso3 = true;
+        bonusScore += 1000;
+        corrida++;
+        corridaTime = 0;
+        tercio = 1;
+        pauseSpawnTimer = 75;
+        resetCorridaFlags();
+        gameWrapper.classList.remove("night");
+        document.body.classList.remove("night-body");
+        syncControlsUI();
+        playClarin("salvo");
+        showBanner(`¡EL TORO SE SALVA! +1000 · CORRIDA ${corrida}`, 2.1, true);
+        tercioHudEl.textContent = "TERCIO DE VARAS";
+      }
+    }
+
     function loop(timestamp) {
       const dt = Math.min((timestamp - (lastTime || timestamp)) / 1000, 0.05);
       lastTime = timestamp;
 
       if (gameState === "playing") {
         animFrame++;
-        secondsAlive += dt;
+        totalSeconds += dt;
+        corridaTime += dt;
+
+        updateProtocol();
+
+        const targetNight = tercio === 3 ? 1 : 0;
+        nightBlend += (targetNight - nightBlend) * Math.min(1, dt * 1.8);
+
+        const targetSpeed = computeTargetSpeed();
+        speed += (targetSpeed - speed) * Math.min(1, dt * 2.5);
         groundOffset += speed;
         palcoOffset += speed * 0.28;
 
-        const cycleIndex = Math.floor(secondsAlive / CYCLE_INTERVAL_SECONDS);
-        const isNightNow = cycleIndex % 2 === 1;
-        const targetNight = isNightNow ? 1 : 0;
-        nightBlend += (targetNight - nightBlend) * Math.min(1, dt * 1.4);
+        if (bannerTimer > 0) {
+          bannerTimer--;
+          if (bannerTimer === 0) eventBannerEl.classList.remove("visible");
+        }
+        if (handkerchiefTimer > 0) handkerchiefTimer--;
 
-        if (isNightNow !== lastCycleIsNight) {
-          lastCycleIsNight = isNightNow;
-          badgeTimer = 210;
-          gameWrapper.classList.toggle("night", isNightNow);
-          document.body.classList.toggle("night-body", isNightNow);
-          modeBadgeEl.textContent = isNightNow ? "MODO NOCTURNO" : "MODO DIURNO";
-          modeBadgeEl.classList.add("visible");
-          playTone(isNightNow ? 330 : 495, isNightNow ? 495 : 330, 0.16, "triangle", 0.06);
+        lifeHudEl.textContent = formatDuration(totalSeconds);
+        rightHudEl.textContent = `C${corrida} · ${speed.toFixed(1)}x`;
+
+        if (controlsEnabled()) {
+          const moveAxis = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + (Math.abs(joyX) > 0.2 ? joyX : 0);
+          bull.x = Math.max(BULL_MIN_X, Math.min(BULL_MAX_X, bull.x + moveAxis * BULL_MOVE_SPEED));
+        } else {
+          bull.x += (BULL_BASE_X - bull.x) * 0.2;
         }
 
-        if (badgeTimer > 0) {
-          badgeTimer--;
-          if (badgeTimer === 0) modeBadgeEl.classList.remove("visible");
-        }
-
-        const currentTier = Math.floor(secondsAlive / SPEED_INTERVAL_SECONDS);
-        if (currentTier > speedTier) {
-          speedTier = currentTier;
-          speed = Math.min(17.5, BASE_SPEED + speedTier * SPEED_STEP);
-          playTone(440, 660, 0.09, "square", 0.04);
-        }
-
-        lifeSecondsEl.textContent = formatDuration(secondsAlive);
-
-        bull.vy += GRAVITY;
+        const fastFall = controlsEnabled() && (keys.down || joyY > 0.55);
+        bull.vy += !bull.grounded && fastFall ? FAST_FALL_GRAVITY : GRAVITY;
         bull.y += bull.vy;
         if (bull.y >= GROUND_Y - bull.height) {
           bull.y = GROUND_Y - bull.height;
@@ -752,37 +1455,100 @@
           bull.grounded = true;
         }
 
-        spawnTimer--;
-        if (spawnTimer <= 0) {
-          const extraGap = spawnObstacle();
-          const minGap = Math.max(48, 96 - speedTier * 5);
-          spawnTimer = minGap + extraGap + Math.random() * 42;
+        if (pauseSpawnTimer > 0) {
+          pauseSpawnTimer--;
+        } else {
+          spawnTimer--;
+          if (spawnTimer <= 0) {
+            spawnTimer = spawnWave();
+          }
         }
 
         for (let i = obstacles.length - 1; i >= 0; i--) {
           const obs = obstacles[i];
           obs.x -= speed;
 
+          if (obs.type === "drone") {
+            const candidateY = obs.baseY + Math.sin(animFrame * 0.075 + obs.phase) * obs.bobAmp;
+            obs.y = Math.max(115, Math.min(GROUND_Y - obs.height - 8, candidateY));
+          }
+
+          if (
+            (obs.type === "machine_vara" || obs.type === "machine_band" || obs.type === "shooter_torero" || obs.type === "drone") &&
+            !obs.firedShot &&
+            obs.x < canvas.width - 140
+          ) {
+            obs.firedShot = true;
+            const isDrone = obs.type === "drone";
+            const dy = isDrone ? (bull.y + bull.height * 0.5 - (obs.y + obs.height)) / 95 : 0;
+            projectiles.push({
+              type: isDrone ? "drone_shot" : obs.type === "machine_vara" ? "vara" : obs.type === "machine_band" ? "banderilla" : "shot",
+              x: obs.x - 16,
+              y: isDrone ? obs.y + obs.height - 6 : GROUND_Y - (obs.type === "shooter_torero" ? 46 : 38),
+              vx: speed + (isDrone ? 4.2 : 3.4),
+              vy: isDrone ? Math.max(-1.6, Math.min(2.6, dy)) : 0,
+              width: 34,
+              height: 12
+            });
+            playTone(isDrone ? 620 : 340, 140, 0.08, "square", 0.04);
+          }
+
           if (checkCollision(bull, obs)) {
             triggerGameOver();
           }
 
-          if (obs.x + obs.width < -140) {
+          if (obs.x + obs.width < -160) {
             obstacles.splice(i, 1);
           }
+        }
+
+        for (let i = projectiles.length - 1; i >= 0; i--) {
+          const pr = projectiles[i];
+          pr.x -= pr.vx;
+          if (pr.vy) {
+            pr.y += pr.vy;
+            if (pr.y > GROUND_Y - 12) pr.y = GROUND_Y - 12;
+          }
+          if (checkCollision(bull, pr)) {
+            triggerGameOver();
+          }
+          if (pr.x < -60) projectiles.splice(i, 1);
         }
       }
 
       drawBackground();
 
       for (const obs of obstacles) {
-        if (obs.type === "torero") {
+        if (obs.type === "vara") {
+          drawPixelSprite(varaSprite, obs.x, obs.y, obs.pixelSize, varaPalette);
+        } else if (obs.type === "torero") {
           drawPixelSprite(toreroSprite, obs.x, obs.y, obs.pixelSize, toreroPalette);
-        } else if (obs.type === "banderillas") {
-          drawPixelSprite(banderillaSprite, obs.x, obs.y, obs.pixelSize, banderillaPalette);
-        } else {
+        } else if (obs.type === "matador") {
+          drawPixelSprite(matadorSwordSprite, obs.x, obs.y, obs.pixelSize, matadorNightPalette);
+        } else if (obs.type === "shooter_torero") {
+          drawPixelSprite(shooterToreroSprite, obs.x, obs.y, obs.pixelSize, shooterToreroPalette);
+        } else if (obs.type === "banderilla_single") {
+          drawPixelSprite(banderillaSingleSprite, obs.x, obs.y, obs.pixelSize, banderillaPalette);
+        } else if (obs.type === "banderilla_double") {
+          drawPixelSprite(banderillaDoubleSprite, obs.x, obs.y, obs.pixelSize, banderillaPalette);
+        } else if (obs.type === "banderillero") {
+          drawPixelSprite(banderilleroSprite, obs.x, obs.y, obs.pixelSize, banderilleroPalette);
+        } else if (obs.type === "espada") {
           drawPixelSprite(swordSprite, obs.x, obs.y, obs.pixelSize, swordPalette);
+        } else if (obs.type === "picador") {
+          drawPixelSprite(picadorSprite, obs.x, obs.y, obs.pixelSize, picadorPalette);
+        } else if (obs.type === "machine_vara" || obs.type === "machine_band") {
+          drawPixelSprite(machineSprite, obs.x, obs.y, obs.pixelSize, machinePalette);
+        } else if (obs.type === "drone") {
+          drawPixelSprite(droneSprite, obs.x, obs.y, obs.pixelSize, dronePalette);
         }
+      }
+
+      for (const pr of projectiles) {
+        ctx.fillStyle = pr.type === "drone_shot" ? "#70a1ff" : pr.type === "shot" ? "#ff4757" : pr.type === "vara" ? "#8c1d18" : "#d63031";
+        ctx.fillRect(Math.round(pr.x), Math.round(pr.y), pr.width, 6);
+        ctx.fillStyle = "#e2e8f0";
+        ctx.fillRect(Math.round(pr.x), Math.round(pr.y + 1), 8, 4);
       }
 
       ctx.fillStyle = nightBlend > 0.5 ? "#94a4c4" : "#888888";
@@ -802,8 +1568,26 @@
       requestAnimationFrame(loop);
     }
 
+    // --- Teclado (PC) ---
     window.addEventListener("keydown", (e) => {
-      if (e.code === "Space" || e.code === "ArrowUp") {
+      if (e.key >= "0" && e.key <= "9") {
+        creatorCodeBuffer = (creatorCodeBuffer + e.key).slice(-4);
+        const last3 = creatorCodeBuffer.slice(-3);
+        if (handleCodeString(creatorCodeBuffer) || handleCodeString(last3)) {
+          creatorCodeBuffer = "";
+          return;
+        }
+      }
+
+      if (!keypadModal.classList.contains("hidden")) return;
+
+      if (controlsEnabled()) {
+        if (e.code === "ArrowLeft") { e.preventDefault(); keys.left = true; }
+        if (e.code === "ArrowRight") { e.preventDefault(); keys.right = true; }
+        if (e.code === "ArrowDown") { e.preventDefault(); keys.down = true; }
+      }
+
+      if (e.code === "Space" || (controlsEnabled() && e.code === "ArrowUp")) {
         e.preventDefault();
         if (gameState === "gameover") {
           startGame();
@@ -813,14 +1597,132 @@
       }
     });
 
-    gameWrapper.addEventListener("pointerdown", (e) => {
-      if (gameState === "playing" && e.target.closest("button") === null) {
+    window.addEventListener("keyup", (e) => {
+      if (e.code === "ArrowLeft") keys.left = false;
+      if (e.code === "ArrowRight") keys.right = false;
+      if (e.code === "ArrowDown") keys.down = false;
+    });
+
+    // --- Rueda / Joystick táctil (celular) ---
+    function updateJoystick(clientX, clientY) {
+      const rect = wheelPadEl.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const maxR = rect.width * 0.34;
+      let dx = clientX - cx;
+      let dy = clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR && dist > 0) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
+      joyX = dx / maxR;
+      joyY = dy / maxR;
+      joystickKnobEl.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+    }
+
+    function resetJoystick() {
+      joyPointerId = null;
+      joyX = 0;
+      joyY = 0;
+      joystickKnobEl.style.transform = "translate(-50%, -50%)";
+    }
+
+    wheelPadEl.addEventListener("pointerdown", (e) => {
+      if (!controlsEnabled()) return;
+      e.preventDefault();
+      e.stopPropagation();
+      joyPointerId = e.pointerId;
+      wheelPadEl.setPointerCapture(e.pointerId);
+      updateJoystick(e.clientX, e.clientY);
+    });
+
+    wheelPadEl.addEventListener("pointermove", (e) => {
+      if (e.pointerId === joyPointerId && controlsEnabled()) {
         e.preventDefault();
-        jump();
+        updateJoystick(e.clientX, e.clientY);
+      }
+    });
+
+    wheelPadEl.addEventListener("pointerup", (e) => {
+      if (e.pointerId === joyPointerId) resetJoystick();
+    });
+    wheelPadEl.addEventListener("pointercancel", resetJoystick);
+
+    jumpPadBtn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      jump();
+    });
+
+    // 6 toques en el centro de la pantalla para abrir teclado numérico
+    function registerCenterTap(clientX, clientY) {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const inCenterX = Math.abs(clientX - vw * 0.5) <= vw * 0.22;
+      const inCenterY = Math.abs(clientY - vh * 0.5) <= vh * 0.22;
+      if (!inCenterX || !inCenterY) {
+        centerTapCount = 0;
+        return;
+      }
+      centerTapCount++;
+      clearTimeout(centerTapTimer);
+      centerTapTimer = setTimeout(() => {
+        centerTapCount = 0;
+      }, 2200);
+
+      if (centerTapCount >= 6) {
+        centerTapCount = 0;
+        clearTimeout(centerTapTimer);
+        openKeypad();
+      }
+    }
+
+    keypadModal.querySelectorAll("[data-key]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (keypadCode.length >= 4) keypadCode = "";
+        keypadCode += btn.dataset.key;
+        keypadDisplay.textContent = keypadCode.padEnd(4, "-");
+        if (handleCodeString(keypadCode)) {
+          keypadCode = "";
+        }
+      });
+    });
+
+    keypadClear.addEventListener("click", () => {
+      keypadCode = "";
+      keypadDisplay.textContent = "----";
+      keypadStatus.textContent = "Clave borrada";
+    });
+
+    keypadEnter.addEventListener("click", () => {
+      if (!handleCodeString(keypadCode)) {
+        keypadStatus.textContent = "Clave no válida (usa 661–665)";
+        keypadCode = "";
+        keypadDisplay.textContent = "----";
+      }
+    });
+
+    keypadClose.addEventListener("click", () => {
+      keypadCode = "";
+      keypadModal.classList.add("hidden");
+    });
+
+    gameWrapper.addEventListener("pointerdown", (e) => {
+      if (
+        !e.target.closest("#wheelPad") &&
+        !e.target.closest("#jumpPadBtn")
+      ) {
+        registerCenterTap(e.clientX, e.clientY);
+        if (gameState === "playing") {
+          e.preventDefault();
+          jump();
+        }
       }
     });
 
     startScreen.addEventListener("pointerdown", (e) => {
+      registerCenterTap(e.clientX, e.clientY);
       if (e.target.closest("button") === null) {
         requestFullscreenSafe();
       }
