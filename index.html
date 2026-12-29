@@ -156,7 +156,7 @@
       opacity: 1;
     }
 
-    /* Controles táctiles móviles (activos en Corridas 4 y 5) */
+    /* Controles táctiles móviles (activos desde el inicio de Corrida 4) */
     .touch-controls {
       position: absolute;
       inset: 0;
@@ -445,7 +445,7 @@
 
     <canvas id="gameCanvas" width="960" height="540"></canvas>
 
-    <!-- Controles táctiles móviles (se desbloquean en Corridas 4 y 5) -->
+    <!-- Controles táctiles móviles (visibles desde Corrida 4) -->
     <div class="touch-controls" id="touchControls">
       <div class="wheel-pad" id="wheelPad" aria-label="Joystick de desplazamiento">
         <div class="wheel-arrows">
@@ -506,6 +506,7 @@
     <button class="action-btn" id="restartBtn" type="button">VOLVER A JUGAR</button>
     <div class="credits">
       <strong>DESARROLLADO POR:</strong> LIBARDO ARTURO DE LA CRUZ ESCOBAR<br />
+      <strong>ASISTIDO POR:</strong> GEMINI GOOGLE<br />
       JUDEAMP PASTO - COLOMBIA 2026<br />
       arturodelacruzanimalista@gmail.com
     </div>
@@ -662,7 +663,7 @@
 
     function syncControlsUI() {
       touchControlsEl.classList.add("active");
-      if (controlsEnabled() && (corrida > 4 || corridaTime >= 2)) {
+      if (controlsEnabled()) {
         touchControlsEl.classList.add("controls-unlocked");
       } else {
         touchControlsEl.classList.remove("controls-unlocked");
@@ -692,7 +693,6 @@
     }
 
     function computeTargetSpeed() {
-      // Escalada clara por corrida y por tercio (con tope seguro para que siga saltable)
       const corridaFactor = (corrida - 1) * 0.18;
       const tercioFactor = (tercio - 1) * 0.09;
       const raw = BASE_SPEED * (1 + corridaFactor + tercioFactor);
@@ -837,8 +837,8 @@
       "...SSS..M",
       "..GGGGG.M",
       "CCCCCCCCC",
-      ".GGGGGGG.",
-      ".GGGGGGG.",
+      ".CCCCCCC.",
+      ".CCCCCCC.",
       "...B.B...",
       "...B.B...",
       "..BB.BB.."
@@ -925,13 +925,13 @@
       M: "#cbd5e1"
     };
     const picadorSprite = [
-      "....AA......M...",
+      "....AA......W...",
       "....SS.....W....",
-      "...AAAA...W.....",
-      "...AALAA.W......",
-      "....LLLLWW......",
-      "..HHHHHHHH......",
-      ".HHHHHHHHHH.....",
+      "...AAAA...W..H..",
+      "...AALAA.W.HHHH.",
+      "....LLLLWWHHHHH.",
+      "..HHHHHHHHHHHHH.",
+      ".HHHHHHHHHHH.HH.",
       "HHHHHHHHHHHH....",
       "HH..HH..HH.HH...",
       "KK..KK..KK.KK..."
