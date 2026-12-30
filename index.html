@@ -440,7 +440,7 @@
       <div class="game-subtitle" id="tercioHud">LUCHANDO POR VIVIR</div>
     </div>
 
-    <div class="hud-top-right" id="rightHud">C1 · ♥ 1</div>
+    <div class="hud-top-right" id="rightHud">C:1 - VIDA: 1</div>
     <div class="event-banner" id="eventBanner">TERCIO DE VARAS</div>
 
     <canvas id="gameCanvas" width="960" height="540"></canvas>
@@ -538,7 +538,7 @@
     const keypadEnter = document.getElementById("keypadEnter");
     const keypadClose = document.getElementById("keypadClose");
 
-    // --- Audio Web Audio API (Clarín + FX) ---
+    // --- Audio Web Audio API (Clarín ~3s + FX) ---
     let audioCtx = null;
     function getAudioCtx() {
       if (!audioCtx) {
@@ -569,23 +569,71 @@
       } catch (e) {}
     }
 
+    function playClarinNote(freq, duration, delay = 0, volume = 0.055) {
+      try {
+        const ac = getAudioCtx();
+        const start = ac.currentTime + delay;
+        const oscMain = ac.createOscillator();
+        const oscHarm = ac.createOscillator();
+        const filter = ac.createBiquadFilter();
+        const gain = ac.createGain();
+
+        oscMain.type = "sawtooth";
+        oscMain.frequency.setValueAtTime(freq, start);
+        oscMain.frequency.linearRampToValueAtTime(freq * 1.006, start + duration * 0.65);
+        oscMain.frequency.linearRampToValueAtTime(freq * 0.998, start + duration);
+
+        oscHarm.type = "triangle";
+        oscHarm.frequency.setValueAtTime(freq * 2, start);
+
+        filter.type = "lowpass";
+        filter.frequency.setValueAtTime(freq * 4.2, start);
+        filter.Q.setValueAtTime(1.8, start);
+
+        const harmGain = ac.createGain();
+        harmGain.gain.setValueAtTime(0.28, start);
+
+        gain.gain.setValueAtTime(0.0008, start);
+        gain.gain.linearRampToValueAtTime(volume, start + 0.05);
+        gain.gain.setValueAtTime(volume * 0.9, start + Math.max(0.06, duration - 0.14));
+        gain.gain.exponentialRampToValueAtTime(0.0008, start + duration);
+
+        oscMain.connect(filter);
+        oscHarm.connect(harmGain);
+        harmGain.connect(filter);
+        filter.connect(gain);
+        gain.connect(ac.destination);
+
+        oscMain.start(start);
+        oscHarm.start(start);
+        oscMain.stop(start + duration + 0.03);
+        oscHarm.stop(start + duration + 0.03);
+      } catch (e) {}
+    }
+
     function playClarin(mode = "tercio") {
       if (mode === "mini") {
-        playTone(587.3, 587.3, 0.14, "sawtooth", 0.045, 0);
-        playTone(784.0, 784.0, 0.22, "sawtooth", 0.05, 0.15);
+        playClarinNote(587.33, 0.45, 0.0, 0.05);
+        playClarinNote(783.99, 0.65, 0.52, 0.055);
+        playClarinNote(587.33, 0.4, 1.35, 0.048);
+        playClarinNote(783.99, 1.05, 1.85, 0.06);
         return;
       }
       if (mode === "salvo") {
-        playTone(523.25, 523.25, 0.12, "triangle", 0.06, 0);
-        playTone(659.25, 659.25, 0.12, "triangle", 0.06, 0.13);
-        playTone(783.99, 783.99, 0.14, "triangle", 0.065, 0.26);
-        playTone(1046.5, 1046.5, 0.34, "triangle", 0.07, 0.41);
+        playClarinNote(523.25, 0.35, 0.0, 0.052);
+        playClarinNote(659.25, 0.35, 0.4, 0.054);
+        playClarinNote(783.99, 0.42, 0.82, 0.058);
+        playClarinNote(1046.5, 0.65, 1.32, 0.064);
+        playClarinNote(783.99, 0.32, 2.05, 0.052);
+        playClarinNote(1046.5, 0.75, 2.38, 0.065);
         return;
       }
-      playTone(587.3, 587.3, 0.13, "sawtooth", 0.045, 0);
-      playTone(587.3, 587.3, 0.11, "sawtooth", 0.045, 0.15);
-      playTone(784.0, 784.0, 0.18, "sawtooth", 0.055, 0.28);
-      playTone(987.8, 987.8, 0.28, "sawtooth", 0.055, 0.48);
+      playClarinNote(587.33, 0.32, 0.0, 0.05);
+      playClarinNote(587.33, 0.32, 0.38, 0.05);
+      playClarinNote(783.99, 0.52, 0.76, 0.058);
+      playClarinNote(987.77, 0.58, 1.38, 0.06);
+      playClarinNote(783.99, 0.3, 2.04, 0.052);
+      playClarinNote(987.77, 0.72, 2.35, 0.062);
     }
 
     function requestFullscreenSafe() {
@@ -612,27 +660,31 @@
       return `${mins}:${secs.toString().padStart(2, "0")} min`;
     }
 
+    function formatStatusHud() {
+      return `C:${corrida} - VIDA: ${lives}`;
+    }
+
     // --- Constantes ---
     const GROUND_Y = 426;
     const GRAVITY = 0.9;
     const JUMP_FORCE = -17.5;
-    const HIGH_JUMP_FORCE = -21.2;
     const FAST_FALL_GRAVITY = 2.4;
-    const BASE_SPEED = 7.0;
+    const BASE_SPEED = 8.0;
     const CORRIDA_DURATION = 82;
     const BULL_BASE_X = 118;
     const BULL_MIN_X = 46;
     const BULL_MAX_X = 420;
-    const BULL_MOVE_SPEED = 5.4;
+    const BULL_MOVE_SPEED = 5.8;
 
     let gameState = "start";
     let totalSeconds = 0;
     let corrida = 1;
+    let lives = 1;
     let corridaTime = 0;
     let tercio = 1;
     let bonusScore = 0;
     let speed = BASE_SPEED;
-    let spawnTimer = 60;
+    let spawnTimer = 54;
     let pauseSpawnTimer = 0;
     let lastTime = 0;
     let animFrame = 0;
@@ -692,11 +744,20 @@
       }
     }
 
+    // Velocidades iniciales por corrida: C1=8, C2=10, C3=12, C4=13, C5=14 (+ incremento suave por tercio)
     function computeTargetSpeed() {
-      const corridaFactor = (corrida - 1) * 0.18;
-      const tercioFactor = (tercio - 1) * 0.09;
-      const raw = BASE_SPEED * (1 + corridaFactor + tercioFactor);
-      return Math.min(14.5, raw);
+      const startByCorrida = {
+        1: 8.0,
+        2: 10.0,
+        3: 12.0,
+        4: 13.0,
+        5: 14.0
+      };
+      const corridaBase = corrida <= 5
+        ? startByCorrida[corrida]
+        : 14.0 + (corrida - 5) * 0.7;
+      const tercioBoost = (tercio - 1) * 0.45;
+      return Math.min(16.0, corridaBase + tercioBoost);
     }
 
     function jumpToCorrida(targetCorrida) {
@@ -704,11 +765,12 @@
       getAudioCtx();
       gameState = "playing";
       corrida = targetCorrida;
+      lives = 1;
       corridaTime = 0;
       tercio = 1;
       speed = computeTargetSpeed();
-      spawnTimer = 52;
-      pauseSpawnTimer = 30;
+      spawnTimer = 42;
+      pauseSpawnTimer = 22;
       obstacles = [];
       projectiles = [];
       dustParticles = [];
@@ -727,7 +789,7 @@
       document.body.classList.remove("night-body");
       syncControlsUI();
       tercioHudEl.textContent = "TERCIO DE VARAS";
-      rightHudEl.textContent = `C${corrida} · ${speed.toFixed(1)}x`;
+      rightHudEl.textContent = formatStatusHud();
       startScreen.classList.add("hidden");
       gameOverScreen.classList.add("hidden");
       keypadModal.classList.add("hidden");
@@ -970,7 +1032,6 @@
       return `rgb(${r}, ${g}, ${bl})`;
     }
 
-    // Pañuelo blanco en el centro de la pantalla (sin mástil)
     function drawCenterHandkerchief() {
       const cx = canvas.width * 0.5;
       const cy = canvas.height * 0.48;
@@ -1110,11 +1171,15 @@
       }
     }
 
+    // Espacio mínimo garantizado para aterrizar y volver a saltar, más apretado desde Corrida 2
     function getSafeJumpFrames() {
       const airFrames = Math.ceil((2 * Math.abs(JUMP_FORCE)) / GRAVITY);
-      const speedScale = Math.max(0.75, BASE_SPEED / speed);
-      const corridaTighten = Math.min(8, (corrida - 1) * 2);
-      return Math.round(airFrames * speedScale) + Math.max(14, 24 - corridaTighten);
+      const recovery =
+        corrida === 1 ? 22 :
+        corrida === 2 ? 14 :
+        corrida === 3 ? 11 :
+        9;
+      return airFrames + recovery;
     }
 
     function pushObstacle(type, x) {
@@ -1161,47 +1226,43 @@
     }
 
     function spawnWave() {
-      const baseX = canvas.width + 28;
+      const baseX = canvas.width + 24;
+      const speedRatio = speed / BASE_SPEED;
+      const jitter =
+        corrida === 1 ? randInt(16, 36) :
+        corrida === 2 ? randInt(4, 16) :
+        corrida === 3 ? randInt(2, 12) :
+        randInt(0, 9);
       let extraGapFrames = 0;
 
       if (corrida >= 5) {
         pushObstacle("drone", baseX);
-        if (Math.random() < 0.5) {
-          pushObstacle("drone", baseX + 260);
-          extraGapFrames = 32;
+        if (Math.random() < 0.55) {
+          pushObstacle("drone", baseX + Math.round(250 * speedRatio));
+          extraGapFrames = 14;
         }
-        return getSafeJumpFrames() + extraGapFrames + randInt(16, 38);
+        return getSafeJumpFrames() + extraGapFrames + jitter;
       }
 
       if (corrida === 4) {
         const pick = Math.random();
         if (tercio === 1) {
-          if (pick < 0.55) {
-            pushObstacle("machine_vara", baseX);
-            extraGapFrames = 24;
-          } else {
-            pushObstacle("shooter_torero", baseX);
-            extraGapFrames = 26;
-          }
+          pushObstacle(pick < 0.55 ? "machine_vara" : "shooter_torero", baseX);
+          extraGapFrames = 10;
         } else if (tercio === 2) {
-          if (pick < 0.58) {
-            pushObstacle("machine_band", baseX);
-            extraGapFrames = 24;
-          } else {
-            pushObstacle("shooter_torero", baseX);
-            extraGapFrames = 26;
-          }
+          pushObstacle(pick < 0.58 ? "machine_band" : "shooter_torero", baseX);
+          extraGapFrames = 10;
         } else {
-          if (pick < 0.5) {
+          if (pick < 0.55) {
             pushObstacle("shooter_torero", baseX);
-            extraGapFrames = 26;
+            extraGapFrames = 10;
           } else {
             pushObstacle("machine_vara", baseX);
-            pushObstacle("machine_band", baseX + 260);
-            extraGapFrames = 32;
+            pushObstacle("machine_band", baseX + Math.round(250 * speedRatio));
+            extraGapFrames = 14;
           }
         }
-        return getSafeJumpFrames() + extraGapFrames + randInt(14, 38);
+        return getSafeJumpFrames() + extraGapFrames + jitter;
       }
 
       if (tercio === 1) {
@@ -1209,63 +1270,50 @@
         if (corrida === 1) {
           pushObstacle(roll < 0.35 ? "torero" : "vara", baseX);
         } else if (corrida === 2) {
-          if (roll < 0.25) {
-            pushObstacle("vara", baseX);
-            pushObstacle("espada", baseX + 240);
-            extraGapFrames = 28;
-          } else if (roll < 0.45) {
+          if (roll < 0.32) {
             pushObstacle("torero", baseX);
-          } else {
-            pushObstacle("vara", baseX);
-            pushObstacle("vara", baseX + 44);
-            extraGapFrames = 14;
-          }
-        } else {
-          if (roll < 0.45) {
-            pushObstacle("picador", baseX);
-            extraGapFrames = 26;
           } else if (roll < 0.65) {
             pushObstacle("vara", baseX);
           } else {
             pushObstacle("vara", baseX);
-            pushObstacle("vara", baseX + 38);
-            pushObstacle("vara", baseX + 76);
-            extraGapFrames = 20;
+            pushObstacle("vara", baseX + 58);
+            extraGapFrames = 8;
+          }
+        } else {
+          if (roll < 0.45) {
+            pushObstacle("picador", baseX);
+            extraGapFrames = 12;
+          } else if (roll < 0.72) {
+            pushObstacle("vara", baseX);
+          } else {
+            pushObstacle("vara", baseX);
+            pushObstacle("vara", baseX + 60);
+            extraGapFrames = 8;
           }
         }
       } else if (tercio === 2) {
-        const count =
-          corrida === 1 ? randInt(1, 2) :
-          corrida === 2 ? randInt(2, 4) :
-          randInt(3, 6);
-        const spacing = count >= 5 ? 54 : 62;
+        const count = corrida === 1 ? 1 : randInt(1, 2);
+        const spacing = corrida === 1 ? 68 : 74;
         for (let i = 0; i < count; i++) {
           const type = i % 2 === 0 ? "banderilla_single" : "banderilla_double";
           pushObstacle(type, baseX + i * spacing);
         }
-        extraGapFrames = count * 9 + (count >= 4 ? 16 : 0);
+        extraGapFrames = count * 6;
       } else {
-        const avisoBoost = fired.aviso2 ? 1 : 0;
         const roll = Math.random();
-        if (roll < 0.35) {
+        if (roll < 0.32) {
           pushObstacle("matador", baseX);
-          extraGapFrames = 16;
+          extraGapFrames = 8;
         } else {
-          const count = randInt(1, Math.min(4, 2 + avisoBoost));
+          const count = corrida === 1 ? 1 : randInt(1, 2);
           for (let i = 0; i < count; i++) {
-            pushObstacle("espada", baseX + i * 62);
+            pushObstacle("espada", baseX + i * 76);
           }
-          extraGapFrames = count * 8;
+          extraGapFrames = count * 6;
         }
       }
 
-      return getSafeJumpFrames() + extraGapFrames + randInt(16, 42);
-    }
-
-    function hasIncomingPicador() {
-      return obstacles.some(
-        (o) => o.type === "picador" && o.x > bull.x - 10 && o.x < bull.x + 250
-      );
+      return getSafeJumpFrames() + extraGapFrames + jitter;
     }
 
     function jump() {
@@ -1274,9 +1322,9 @@
         return;
       }
       if (gameState === "playing" && bull.grounded) {
-        bull.vy = hasIncomingPicador() ? HIGH_JUMP_FORCE : JUMP_FORCE;
+        bull.vy = JUMP_FORCE;
         bull.grounded = false;
-        playTone(bull.vy === HIGH_JUMP_FORCE ? 280 : 220, 560, 0.15, "square", 0.06);
+        playTone(220, 560, 0.15, "square", 0.06);
         for (let i = 0; i < 6; i++) {
           dustParticles.push({
             x: bull.x + 20 + Math.random() * 40,
@@ -1295,11 +1343,12 @@
       gameState = "playing";
       totalSeconds = 0;
       corrida = 1;
+      lives = 1;
       corridaTime = 0;
       tercio = 1;
       bonusScore = 0;
       speed = BASE_SPEED;
-      spawnTimer = 70;
+      spawnTimer = 54;
       pauseSpawnTimer = 0;
       obstacles = [];
       projectiles = [];
@@ -1321,7 +1370,7 @@
       eventBannerEl.classList.remove("visible");
       lifeHudEl.textContent = "0.0 s";
       tercioHudEl.textContent = "TERCIO DE VARAS";
-      rightHudEl.textContent = "C1 · 7.0x";
+      rightHudEl.textContent = formatStatusHud();
       startScreen.classList.add("hidden");
       gameOverScreen.classList.add("hidden");
       keypadModal.classList.add("hidden");
@@ -1329,7 +1378,8 @@
 
     function triggerGameOver() {
       gameState = "gameover";
-      rightHudEl.textContent = `C${corrida} · ♥ 0`;
+      lives = 0;
+      rightHudEl.textContent = formatStatusHud();
       const score = Math.floor(totalSeconds * 10) + bonusScore;
       finalStatsText.innerHTML =
         `Duración: ${formatDuration(totalSeconds)} · Corrida ${corrida}<br />Puntaje: ${score}`;
@@ -1365,7 +1415,7 @@
       if (corridaTime >= 24 && !fired.banderillas) {
         fired.banderillas = true;
         tercio = 2;
-        pauseSpawnTimer = 60;
+        pauseSpawnTimer = 45;
         playClarin("tercio");
         showBanner("TERCIO DE BANDERILLAS", 1.5, true);
         tercioHudEl.textContent = "TERCIO DE BANDERILLAS";
@@ -1374,7 +1424,7 @@
       if (corridaTime >= 51 && !fired.muerte) {
         fired.muerte = true;
         tercio = 3;
-        pauseSpawnTimer = 45;
+        pauseSpawnTimer = 35;
         gameWrapper.classList.add("night");
         document.body.classList.add("night-body");
         playClarin("tercio");
@@ -1400,7 +1450,7 @@
         corrida++;
         corridaTime = 0;
         tercio = 1;
-        pauseSpawnTimer = 75;
+        pauseSpawnTimer = 55;
         resetCorridaFlags();
         gameWrapper.classList.remove("night");
         document.body.classList.remove("night-body");
@@ -1437,7 +1487,7 @@
         if (handkerchiefTimer > 0) handkerchiefTimer--;
 
         lifeHudEl.textContent = formatDuration(totalSeconds);
-        rightHudEl.textContent = `C${corrida} · ${speed.toFixed(1)}x`;
+        rightHudEl.textContent = formatStatusHud();
 
         if (controlsEnabled()) {
           const moveAxis = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + (Math.abs(joyX) > 0.2 ? joyX : 0);
