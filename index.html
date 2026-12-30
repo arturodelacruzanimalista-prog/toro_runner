@@ -264,6 +264,37 @@
       z-index: 20;
     }
 
+    .overlay.night-overlay {
+      background-color: rgba(13, 16, 23, 0.92);
+      color: #f3f5f8;
+    }
+
+    .overlay.night-overlay h1 {
+      color: #f5f7fc;
+      font-size: clamp(38px, 8vw, 84px);
+      letter-spacing: 12px;
+      margin-bottom: 16px;
+    }
+
+    .overlay.night-overlay .action-btn {
+      background-color: #f3f5f8;
+      color: #111622;
+      border-color: #f3f5f8;
+    }
+
+    .overlay.night-overlay .action-btn:hover {
+      background-color: #cbd5e1;
+    }
+
+    .overlay.night-overlay .credits {
+      color: #cbd5e1;
+      border-top-color: #475569;
+    }
+
+    .overlay.night-overlay .credits strong {
+      color: #f8fafc;
+    }
+
     .overlay.hidden {
       display: none;
     }
@@ -491,7 +522,7 @@
         <button class="keypad-btn primary" type="button" id="keypadEnter">IR</button>
       </div>
       <button class="keypad-btn" type="button" id="keypadClose" style="width: 100%;">CERRAR</button>
-      <div class="keypad-status" id="keypadStatus">Claves: 661, 662, 663, 664, 665</div>
+      <div class="keypad-status" id="keypadStatus">Claves: 661–665, 6666</div>
     </div>
   </div>
 
@@ -504,6 +535,18 @@
     </p>
     <div class="stats-final" id="finalStatsText">Duración: 0.0 s</div>
     <button class="action-btn" id="restartBtn" type="button">VOLVER A JUGAR</button>
+    <div class="credits">
+      <strong>DESARROLLADO POR:</strong> LIBARDO ARTURO DE LA CRUZ ESCOBAR<br />
+      <strong>ASISTIDO POR:</strong> GEMINI GOOGLE<br />
+      JUDEAMP PASTO - COLOMBIA 2026<br />
+      arturodelacruzanimalista@gmail.com
+    </div>
+  </div>
+
+  <!-- Pantalla final (Corrida 6 - Abducción OVNI) -->
+  <div class="overlay night-overlay hidden" id="endingScreen">
+    <h1>FIN</h1>
+    <button class="action-btn" id="retryEndingBtn" type="button">VOLVER A INTENTAR</button>
     <div class="credits">
       <strong>DESARROLLADO POR:</strong> LIBARDO ARTURO DE LA CRUZ ESCOBAR<br />
       <strong>ASISTIDO POR:</strong> GEMINI GOOGLE<br />
@@ -527,8 +570,10 @@
     const jumpPadBtn = document.getElementById("jumpPadBtn");
     const startScreen = document.getElementById("startScreen");
     const gameOverScreen = document.getElementById("gameOverScreen");
+    const endingScreen = document.getElementById("endingScreen");
     const startBtn = document.getElementById("startBtn");
     const restartBtn = document.getElementById("restartBtn");
+    const retryEndingBtn = document.getElementById("retryEndingBtn");
     const finalStatsText = document.getElementById("finalStatsText");
 
     const keypadModal = document.getElementById("keypadModal");
@@ -538,7 +583,7 @@
     const keypadEnter = document.getElementById("keypadEnter");
     const keypadClose = document.getElementById("keypadClose");
 
-    // --- Audio Web Audio API (Clarín ~3s + FX) ---
+    // --- Audio Web Audio API (Clarín ~3s + FX + OVNI) ---
     let audioCtx = null;
     function getAudioCtx() {
       if (!audioCtx) {
@@ -636,6 +681,11 @@
       playClarinNote(987.77, 0.72, 2.35, 0.062);
     }
 
+    function playBeamSound() {
+      playTone(180, 620, 1.8, "sine", 0.055, 0);
+      playTone(270, 930, 1.8, "triangle", 0.03, 0.15);
+    }
+
     function requestFullscreenSafe() {
       try {
         const el = document.documentElement;
@@ -699,6 +749,19 @@
     let creatorCodeBuffer = "";
     let fired = {};
 
+    // Estado de la cinemática de Corrida 6 (OVNI)
+    const ufo = {
+      active: false,
+      phase: "idle", // enter | beam | exit | done
+      x: 1120,
+      y: -90,
+      beamAlpha: 0,
+      bullScale: 1,
+      bullVisible: true,
+      phaseTimer: 0,
+      beamSoundPlayed: false
+    };
+
     const keys = { left: false, right: false, down: false };
     let joyX = 0;
     let joyY = 0;
@@ -710,7 +773,7 @@
     let keypadCode = "";
 
     function controlsEnabled() {
-      return corrida >= 4;
+      return corrida >= 4 && corrida < 6;
     }
 
     function syncControlsUI() {
@@ -744,8 +807,9 @@
       }
     }
 
-    // Velocidades iniciales por corrida: C1=8, C2=10, C3=12, C4=13, C5=14 (+ incremento suave por tercio)
+    // Velocidades iniciales por corrida: C1=8, C2=10, C3=12, C4=13, C5=14
     function computeTargetSpeed() {
+      if (corrida >= 6) return 0;
       const startByCorrida = {
         1: 8.0,
         2: 10.0,
@@ -753,14 +817,59 @@
         4: 13.0,
         5: 14.0
       };
-      const corridaBase = corrida <= 5
-        ? startByCorrida[corrida]
-        : 14.0 + (corrida - 5) * 0.7;
+      const corridaBase = startByCorrida[corrida] || 14.0;
       const tercioBoost = (tercio - 1) * 0.45;
       return Math.min(16.0, corridaBase + tercioBoost);
     }
 
+    function startCorrida6Ending() {
+      requestFullscreenSafe();
+      getAudioCtx();
+      gameState = "ending_cutscene";
+      corrida = 6;
+      lives = 1;
+      corridaTime = 0;
+      tercio = 3;
+      speed = 0;
+      obstacles = [];
+      projectiles = [];
+      dustParticles = [];
+      nightBlend = 1;
+      handkerchiefTimer = 0;
+      eventBannerEl.classList.remove("visible");
+
+      bull.x = Math.round((canvas.width - bull.width) * 0.5);
+      bull.y = GROUND_Y - bull.height;
+      bull.vy = 0;
+      bull.grounded = true;
+
+      ufo.active = true;
+      ufo.phase = "enter";
+      ufo.x = canvas.width + 130;
+      ufo.y = -75;
+      ufo.beamAlpha = 0;
+      ufo.bullScale = 1;
+      ufo.bullVisible = true;
+      ufo.phaseTimer = 0;
+      ufo.beamSoundPlayed = false;
+
+      gameWrapper.classList.add("night");
+      document.body.classList.add("night-body");
+      syncControlsUI();
+      tercioHudEl.textContent = "CORRIDA 6";
+      rightHudEl.textContent = formatStatusHud();
+      startScreen.classList.add("hidden");
+      gameOverScreen.classList.add("hidden");
+      endingScreen.classList.add("hidden");
+      keypadModal.classList.add("hidden");
+      lastTime = performance.now();
+    }
+
     function jumpToCorrida(targetCorrida) {
+      if (targetCorrida >= 6) {
+        startCorrida6Ending();
+        return;
+      }
       requestFullscreenSafe();
       getAudioCtx();
       gameState = "playing";
@@ -776,6 +885,9 @@
       dustParticles = [];
       nightBlend = 0;
       handkerchiefTimer = 0;
+      ufo.active = false;
+      ufo.bullVisible = true;
+      ufo.bullScale = 1;
       resetCorridaFlags();
       fired.clarinVara = true;
 
@@ -792,13 +904,14 @@
       rightHudEl.textContent = formatStatusHud();
       startScreen.classList.add("hidden");
       gameOverScreen.classList.add("hidden");
+      endingScreen.classList.add("hidden");
       keypadModal.classList.add("hidden");
 
       playClarin("tercio");
       if (corrida === 4) {
         fired.c4JoystickNotice = true;
         showBanner(`JOYSTICK DESBLOQUEADO · VEL ${speed.toFixed(1)}`, 2.0, false);
-      } else if (corrida >= 5) {
+      } else if (corrida === 5) {
         showBanner(`CORRIDA 5 (DRONES) · VEL ${speed.toFixed(1)}`, 1.8, false);
       } else {
         showBanner(`CORRIDA ${corrida} · VEL ${speed.toFixed(1)}`, 1.8, false);
@@ -811,7 +924,8 @@
         "662": 2, "6662": 2,
         "663": 3, "6663": 3,
         "664": 4, "6664": 4,
-        "665": 5, "6665": 5
+        "665": 5, "6665": 5,
+        "666": 6, "6666": 6
       };
       if (map[code]) {
         jumpToCorrida(map[code]);
@@ -823,7 +937,7 @@
     function openKeypad() {
       keypadCode = "";
       keypadDisplay.textContent = "----";
-      keypadStatus.textContent = "Claves: 661, 662, 663, 664, 665";
+      keypadStatus.textContent = "Claves: 661–665, 6666";
       keypadModal.classList.remove("hidden");
     }
 
@@ -1078,6 +1192,75 @@
       ctx.restore();
     }
 
+    function drawUfoAndBeam() {
+      if (!ufo.active) return;
+
+      // Haz de luz de abducción
+      if (ufo.beamAlpha > 0.01) {
+        ctx.save();
+        const grad = ctx.createLinearGradient(ufo.x, ufo.y + 18, ufo.x, GROUND_Y);
+        grad.addColorStop(0, `rgba(210, 245, 255, ${0.65 * ufo.beamAlpha})`);
+        grad.addColorStop(1, `rgba(140, 220, 255, ${0.18 * ufo.beamAlpha})`);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(ufo.x - 28, ufo.y + 18);
+        ctx.lineTo(ufo.x + 28, ufo.y + 18);
+        ctx.lineTo(ufo.x + 96, GROUND_Y);
+        ctx.lineTo(ufo.x - 96, GROUND_Y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Platillo volador gris
+      ctx.save();
+      ctx.translate(Math.round(ufo.x), Math.round(ufo.y));
+
+      // Cúpula superior
+      ctx.fillStyle = "#cfd8e3";
+      ctx.beginPath();
+      ctx.ellipse(0, -10, 34, 18, 0, Math.PI, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "#4b5563";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Brillo de la cúpula
+      ctx.fillStyle = "rgba(255,255,255,0.6)";
+      ctx.beginPath();
+      ctx.ellipse(-10, -16, 10, 4, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cuerpo principal del platillo
+      ctx.fillStyle = "#94a3b8";
+      ctx.beginPath();
+      ctx.ellipse(0, 2, 74, 18, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Base inferior más oscura
+      ctx.fillStyle = "#64748b";
+      ctx.beginPath();
+      ctx.ellipse(0, 8, 52, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Luces alrededor del borde
+      const lightCount = 5;
+      for (let i = 0; i < lightCount; i++) {
+        const lx = -48 + i * 24;
+        const on = (Math.floor(animFrame / 8) + i) % 2 === 0;
+        ctx.fillStyle = on ? "#e0f2fe" : "#38bdf8";
+        ctx.beginPath();
+        ctx.arc(lx, 2, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
     function drawBackground() {
       const t = nightBlend;
 
@@ -1086,9 +1269,9 @@
 
       if (t > 0.05) {
         ctx.fillStyle = `rgba(235, 242, 255, ${0.75 * t})`;
-        for (let i = 0; i < 24; i++) {
+        for (let i = 0; i < 28; i++) {
           const sx = ((i * 73 - palcoOffset * 0.12) % canvas.width + canvas.width) % canvas.width;
-          const sy = 12 + ((i * 19) % 38);
+          const sy = 10 + ((i * 19) % 42);
           ctx.fillRect(Math.round(sx), sy, i % 3 === 0 ? 3 : 2, i % 3 === 0 ? 3 : 2);
         }
       }
@@ -1171,7 +1354,6 @@
       }
     }
 
-    // Espacio mínimo garantizado para aterrizar y volver a saltar, más apretado desde Corrida 2
     function getSafeJumpFrames() {
       const airFrames = Math.ceil((2 * Math.abs(JUMP_FORCE)) / GRAVITY);
       const recovery =
@@ -1235,7 +1417,7 @@
         randInt(0, 9);
       let extraGapFrames = 0;
 
-      if (corrida >= 5) {
+      if (corrida === 5) {
         pushObstacle("drone", baseX);
         if (Math.random() < 0.55) {
           pushObstacle("drone", baseX + Math.round(250 * speedRatio));
@@ -1356,6 +1538,9 @@
       nightBlend = 0;
       bannerTimer = 0;
       handkerchiefTimer = 0;
+      ufo.active = false;
+      ufo.bullVisible = true;
+      ufo.bullScale = 1;
       resetCorridaFlags();
 
       bull.x = BULL_BASE_X;
@@ -1373,6 +1558,7 @@
       rightHudEl.textContent = formatStatusHud();
       startScreen.classList.add("hidden");
       gameOverScreen.classList.add("hidden");
+      endingScreen.classList.add("hidden");
       keypadModal.classList.add("hidden");
     }
 
@@ -1448,6 +1634,11 @@
         fired.aviso3 = true;
         bonusScore += 1000;
         corrida++;
+        if (corrida >= 6) {
+          playClarin("salvo");
+          startCorrida6Ending();
+          return;
+        }
         corridaTime = 0;
         tercio = 1;
         pauseSpawnTimer = 55;
@@ -1461,11 +1652,61 @@
       }
     }
 
+    function updateEndingCutscene(dt) {
+      const targetX = canvas.width * 0.5;
+      const targetY = 148;
+      ufo.phaseTimer += dt;
+
+      if (ufo.phase === "enter") {
+        ufo.x += (targetX - ufo.x) * Math.min(1, dt * 2.2);
+        ufo.y += (targetY - ufo.y) * Math.min(1, dt * 2.4);
+        if (Math.abs(ufo.x - targetX) < 3 && Math.abs(ufo.y - targetY) < 3) {
+          ufo.x = targetX;
+          ufo.y = targetY;
+          ufo.phase = "beam";
+          ufo.phaseTimer = 0;
+          if (!ufo.beamSoundPlayed) {
+            ufo.beamSoundPlayed = true;
+            playBeamSound();
+          }
+        }
+      } else if (ufo.phase === "beam") {
+        ufo.beamAlpha = Math.min(1, ufo.beamAlpha + dt * 2.2);
+        if (ufo.phaseTimer > 0.35) {
+          bull.y -= 130 * dt;
+          if (bull.y < ufo.y + 70) {
+            ufo.bullScale = Math.max(0.15, (bull.y - ufo.y) / 70);
+          }
+          if (bull.y <= ufo.y - 6) {
+            ufo.bullVisible = false;
+            ufo.beamAlpha = Math.max(0, ufo.beamAlpha - dt * 3.0);
+            if (ufo.beamAlpha <= 0.02) {
+              ufo.phase = "exit";
+              ufo.phaseTimer = 0;
+              playTone(300, 900, 0.7, "sine", 0.045);
+            }
+          }
+        }
+      } else if (ufo.phase === "exit") {
+        ufo.x += 430 * dt;
+        ufo.y -= 240 * dt;
+        if (ufo.x > canvas.width + 160 || ufo.y < -120) {
+          ufo.phase = "done";
+          ufo.active = false;
+          gameState = "ending";
+          endingScreen.classList.remove("hidden");
+        }
+      }
+    }
+
     function loop(timestamp) {
       const dt = Math.min((timestamp - (lastTime || timestamp)) / 1000, 0.05);
       lastTime = timestamp;
 
-      if (gameState === "playing") {
+      if (gameState === "ending_cutscene") {
+        animFrame++;
+        updateEndingCutscene(dt);
+      } else if (gameState === "playing") {
         animFrame++;
         totalSeconds += dt;
         corridaTime += dt;
@@ -1611,9 +1852,27 @@
         if (p.life <= 0) dustParticles.splice(i, 1);
       }
 
-      const currentBullSprite =
-        Math.floor(animFrame / 7) % 2 === 0 || !bull.grounded ? bullFrame1 : bullFrame2;
-      drawPixelSprite(currentBullSprite, bull.x, bull.y, BULL_PX, bullPalette);
+      if (ufo.active) {
+        drawUfoAndBeam();
+      }
+
+      if (ufo.bullVisible) {
+        const currentBullSprite =
+          gameState === "ending_cutscene"
+            ? bullFrame1
+            : Math.floor(animFrame / 7) % 2 === 0 || !bull.grounded ? bullFrame1 : bullFrame2;
+        if (gameState === "ending_cutscene" && ufo.bullScale < 0.99) {
+          ctx.save();
+          const cx = bull.x + bull.width * 0.5;
+          const cy = bull.y + bull.height * 0.5;
+          ctx.translate(cx, cy);
+          ctx.scale(ufo.bullScale, ufo.bullScale);
+          drawPixelSprite(currentBullSprite, -bull.width * 0.5, -bull.height * 0.5, BULL_PX, bullPalette);
+          ctx.restore();
+        } else {
+          drawPixelSprite(currentBullSprite, bull.x, bull.y, BULL_PX, bullPalette);
+        }
+      }
 
       requestAnimationFrame(loop);
     }
@@ -1639,7 +1898,7 @@
 
       if (e.code === "Space" || (controlsEnabled() && e.code === "ArrowUp")) {
         e.preventDefault();
-        if (gameState === "gameover") {
+        if (gameState === "gameover" || gameState === "ending") {
           startGame();
         } else {
           jump();
@@ -1747,7 +2006,7 @@
 
     keypadEnter.addEventListener("click", () => {
       if (!handleCodeString(keypadCode)) {
-        keypadStatus.textContent = "Clave no válida (usa 661–665)";
+        keypadStatus.textContent = "Clave no válida (usa 661–665, 6666)";
         keypadCode = "";
         keypadDisplay.textContent = "----";
       }
@@ -1780,6 +2039,7 @@
 
     startBtn.addEventListener("click", startGame);
     restartBtn.addEventListener("click", startGame);
+    retryEndingBtn.addEventListener("click", startGame);
 
     requestAnimationFrame(loop);
   </script>
