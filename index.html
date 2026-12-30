@@ -69,8 +69,12 @@
       color: #111111;
       border: 1.5px solid #111111;
       z-index: 5;
-      pointer-events: none;
       transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease;
+    }
+
+    .hud-top-left,
+    .hud-title-box {
+      pointer-events: none;
     }
 
     .hud-top-left {
@@ -113,6 +117,9 @@
       display: flex;
       align-items: center;
       gap: 8px;
+      pointer-events: auto;
+      cursor: default;
+      touch-action: none;
     }
 
     .game-wrapper.night .hud-top-left,
@@ -373,7 +380,7 @@
       color: #111111;
     }
 
-    /* Teclado numérico táctil para atajos (6 toques al centro) */
+    /* Teclado numérico oculto (mantener pulsado 2 segundos en la esquina superior derecha) */
     .keypad-modal {
       position: fixed;
       inset: 0;
@@ -497,15 +504,15 @@
     <div class="sub">LUCHANDO POR VIVIR</div>
     <p>
       Salta toreros, varas, banderillas y espadas.<br />
-      Pulsa la <strong>BARRA ESPACIADORA</strong> o toca la <strong>PANTALLA</strong> para saltar.
+      Pulsa la <strong>BARRA ESPACIADORA</strong>, <strong>FLECHA ARRIBA</strong> o toca la <strong>PANTALLA</strong> para saltar.
     </p>
     <button class="action-btn" id="startBtn" type="button">INICIAR</button>
   </div>
 
-  <!-- Teclado numérico oculto (6 toques al centro de la pantalla) -->
-  <div class="keypad-modal hidden" id="keypadModal" role="dialog" aria-modal="true" aria-label="Clave de corrida">
+  <!-- Teclado numérico oculto (mantener pulsado 2 segundos en la esquina superior derecha) -->
+  <div class="keypad-modal hidden" id="keypadModal" role="dialog" aria-modal="true" aria-label="Teclado numérico">
     <div class="keypad-box">
-      <div class="keypad-title">INGRESAR CLAVE DE CORRIDA</div>
+      <div class="keypad-title">INGRESAR CLAVE</div>
       <div class="keypad-display" id="keypadDisplay">----</div>
       <div class="keypad-grid">
         <button class="keypad-btn" type="button" data-key="1">1</button>
@@ -522,7 +529,7 @@
         <button class="keypad-btn primary" type="button" id="keypadEnter">IR</button>
       </div>
       <button class="keypad-btn" type="button" id="keypadClose" style="width: 100%;">CERRAR</button>
-      <div class="keypad-status" id="keypadStatus">Claves: 661–665, 6666</div>
+      <div class="keypad-status" id="keypadStatus"></div>
     </div>
   </div>
 
@@ -746,8 +753,12 @@
     let nightBlend = 0;
     let bannerTimer = 0;
     let handkerchiefTimer = 0;
-    let creatorCodeBuffer = "";
     let fired = {};
+
+    // Claves en PC: '*' arma ventana de 3 segundos para digitar 6661..6666
+    let starArmed = false;
+    let starCodeBuffer = "";
+    let starTimeoutId = null;
 
     // Estado de la cinemática de Corrida 6 (OVNI)
     const ufo = {
@@ -767,9 +778,8 @@
     let joyY = 0;
     let joyPointerId = null;
 
-    // Detector de 6 toques al centro de la pantalla (celular / tablet)
-    let centerTapCount = 0;
-    let centerTapTimer = null;
+    // Mantener pulsado 2 segundos en la parte superior derecha (vidas)
+    let hudHoldTimer = null;
     let keypadCode = "";
 
     function controlsEnabled() {
@@ -918,14 +928,31 @@
       }
     }
 
-    function handleCodeString(code) {
+    function handleStarredCode(code) {
+      const map = {
+        "6661": 1,
+        "6662": 2,
+        "6663": 3,
+        "6664": 4,
+        "6665": 5,
+        "6666": 6
+      };
+      if (map[code]) {
+        clearStarWindow();
+        jumpToCorrida(map[code]);
+        return true;
+      }
+      return false;
+    }
+
+    function handleKeypadCode(code) {
       const map = {
         "661": 1, "6661": 1,
         "662": 2, "6662": 2,
         "663": 3, "6663": 3,
         "664": 4, "6664": 4,
         "665": 5, "6665": 5,
-        "666": 6, "6666": 6
+        "6666": 6
       };
       if (map[code]) {
         jumpToCorrida(map[code]);
@@ -934,24 +961,46 @@
       return false;
     }
 
+    function clearStarWindow() {
+      starArmed = false;
+      starCodeBuffer = "";
+      if (starTimeoutId) {
+        clearTimeout(starTimeoutId);
+        starTimeoutId = null;
+      }
+    }
+
+    function armStarWindow() {
+      clearStarWindow();
+      starArmed = true;
+      starCodeBuffer = "";
+      showBanner("CLAVE ARMADA (3s)", 1.0, false);
+      starTimeoutId = setTimeout(() => {
+        clearStarWindow();
+      }, 3000);
+    }
+
     function openKeypad() {
       keypadCode = "";
       keypadDisplay.textContent = "----";
-      keypadStatus.textContent = "Claves: 661–665, 6666";
+      keypadStatus.textContent = "";
       keypadModal.classList.remove("hidden");
     }
 
-    function drawPixelSprite(grid, x, y, pixelSize, palette) {
+    function drawPixelSprite(grid, x, y, pixelSize, palette, flipX = false, overlap = 0) {
       const px = Math.round(pixelSize);
+      const drawSize = px + overlap;
       const baseX = Math.round(x);
       const baseY = Math.round(y);
+      const cols = grid[0] ? grid[0].length : 0;
       for (let row = 0; row < grid.length; row++) {
         const rowY = baseY + row * px;
-        for (let col = 0; col < grid[row].length; col++) {
-          const ch = grid[row][col];
+        for (let col = 0; col < cols; col++) {
+          const srcCol = flipX ? (cols - 1 - col) : col;
+          const ch = grid[row][srcCol];
           if (ch !== "." && palette[ch]) {
             ctx.fillStyle = palette[ch];
-            ctx.fillRect(baseX + col * px, rowY, px, px);
+            ctx.fillRect(baseX + col * px, rowY, drawSize, drawSize);
           }
         }
       }
@@ -1195,7 +1244,6 @@
     function drawUfoAndBeam() {
       if (!ufo.active) return;
 
-      // Haz de luz de abducción
       if (ufo.beamAlpha > 0.01) {
         ctx.save();
         const grad = ctx.createLinearGradient(ufo.x, ufo.y + 18, ufo.x, GROUND_Y);
@@ -1212,11 +1260,9 @@
         ctx.restore();
       }
 
-      // Platillo volador gris
       ctx.save();
       ctx.translate(Math.round(ufo.x), Math.round(ufo.y));
 
-      // Cúpula superior
       ctx.fillStyle = "#cfd8e3";
       ctx.beginPath();
       ctx.ellipse(0, -10, 34, 18, 0, Math.PI, 0);
@@ -1226,13 +1272,11 @@
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Brillo de la cúpula
       ctx.fillStyle = "rgba(255,255,255,0.6)";
       ctx.beginPath();
       ctx.ellipse(-10, -16, 10, 4, -0.3, 0, Math.PI * 2);
       ctx.fill();
 
-      // Cuerpo principal del platillo
       ctx.fillStyle = "#94a3b8";
       ctx.beginPath();
       ctx.ellipse(0, 2, 74, 18, 0, 0, Math.PI * 2);
@@ -1241,13 +1285,11 @@
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      // Base inferior más oscura
       ctx.fillStyle = "#64748b";
       ctx.beginPath();
       ctx.ellipse(0, 8, 52, 8, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Luces alrededor del borde
       const lightCount = 5;
       for (let i = 0; i < lightCount; i++) {
         const lx = -48 + i * 24;
@@ -1811,7 +1853,7 @@
 
       for (const obs of obstacles) {
         if (obs.type === "vara") {
-          drawPixelSprite(varaSprite, obs.x, obs.y, obs.pixelSize, varaPalette);
+          drawPixelSprite(varaSprite, obs.x, obs.y, obs.pixelSize, varaPalette, false);
         } else if (obs.type === "torero") {
           drawPixelSprite(toreroSprite, obs.x, obs.y, obs.pixelSize, toreroPalette);
         } else if (obs.type === "matador") {
@@ -1827,7 +1869,7 @@
         } else if (obs.type === "espada") {
           drawPixelSprite(swordSprite, obs.x, obs.y, obs.pixelSize, swordPalette);
         } else if (obs.type === "picador") {
-          drawPixelSprite(picadorSprite, obs.x, obs.y, obs.pixelSize, picadorPalette);
+          drawPixelSprite(picadorSprite, obs.x, obs.y, obs.pixelSize, picadorPalette, true);
         } else if (obs.type === "machine_vara" || obs.type === "machine_band") {
           drawPixelSprite(machineSprite, obs.x, obs.y, obs.pixelSize, machinePalette);
         } else if (obs.type === "drone") {
@@ -1867,10 +1909,10 @@
           const cy = bull.y + bull.height * 0.5;
           ctx.translate(cx, cy);
           ctx.scale(ufo.bullScale, ufo.bullScale);
-          drawPixelSprite(currentBullSprite, -bull.width * 0.5, -bull.height * 0.5, BULL_PX, bullPalette);
+          drawPixelSprite(currentBullSprite, -bull.width * 0.5, -bull.height * 0.5, BULL_PX, bullPalette, false, 0.8);
           ctx.restore();
         } else {
-          drawPixelSprite(currentBullSprite, bull.x, bull.y, BULL_PX, bullPalette);
+          drawPixelSprite(currentBullSprite, bull.x, bull.y, BULL_PX, bullPalette, false, 0.25);
         }
       }
 
@@ -1879,13 +1921,17 @@
 
     // --- Teclado (PC) ---
     window.addEventListener("keydown", (e) => {
-      if (e.key >= "0" && e.key <= "9") {
-        creatorCodeBuffer = (creatorCodeBuffer + e.key).slice(-4);
-        const last3 = creatorCodeBuffer.slice(-3);
-        if (handleCodeString(creatorCodeBuffer) || handleCodeString(last3)) {
-          creatorCodeBuffer = "";
-          return;
-        }
+      if (e.key === "*" || e.code === "NumpadMultiply") {
+        e.preventDefault();
+        armStarWindow();
+        return;
+      }
+
+      if (starArmed && e.key >= "0" && e.key <= "9") {
+        e.preventDefault();
+        starCodeBuffer = (starCodeBuffer + e.key).slice(-4);
+        handleStarredCode(starCodeBuffer);
+        return;
       }
 
       if (!keypadModal.classList.contains("hidden")) return;
@@ -1896,7 +1942,7 @@
         if (e.code === "ArrowDown") { e.preventDefault(); keys.down = true; }
       }
 
-      if (e.code === "Space" || (controlsEnabled() && e.code === "ArrowUp")) {
+      if (e.code === "Space" || e.code === "ArrowUp") {
         e.preventDefault();
         if (gameState === "gameover" || gameState === "ending") {
           startGame();
@@ -1964,35 +2010,34 @@
       jump();
     });
 
-    // 6 toques en el centro de la pantalla para abrir teclado numérico
-    function registerCenterTap(clientX, clientY) {
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const inCenterX = Math.abs(clientX - vw * 0.5) <= vw * 0.22;
-      const inCenterY = Math.abs(clientY - vh * 0.5) <= vh * 0.22;
-      if (!inCenterX || !inCenterY) {
-        centerTapCount = 0;
-        return;
-      }
-      centerTapCount++;
-      clearTimeout(centerTapTimer);
-      centerTapTimer = setTimeout(() => {
-        centerTapCount = 0;
-      }, 2200);
-
-      if (centerTapCount >= 6) {
-        centerTapCount = 0;
-        clearTimeout(centerTapTimer);
-        openKeypad();
+    // Mantener pulsado 2 segundos en la parte superior derecha (#rightHud) para abrir el teclado numérico
+    function cancelHudHold() {
+      if (hudHoldTimer) {
+        clearTimeout(hudHoldTimer);
+        hudHoldTimer = null;
       }
     }
+
+    rightHudEl.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      cancelHudHold();
+      hudHoldTimer = setTimeout(() => {
+        hudHoldTimer = null;
+        openKeypad();
+      }, 2000);
+    });
+
+    rightHudEl.addEventListener("pointerup", cancelHudHold);
+    rightHudEl.addEventListener("pointercancel", cancelHudHold);
+    rightHudEl.addEventListener("pointerleave", cancelHudHold);
 
     keypadModal.querySelectorAll("[data-key]").forEach((btn) => {
       btn.addEventListener("click", () => {
         if (keypadCode.length >= 4) keypadCode = "";
         keypadCode += btn.dataset.key;
         keypadDisplay.textContent = keypadCode.padEnd(4, "-");
-        if (handleCodeString(keypadCode)) {
+        if (handleKeypadCode(keypadCode)) {
           keypadCode = "";
         }
       });
@@ -2001,12 +2046,12 @@
     keypadClear.addEventListener("click", () => {
       keypadCode = "";
       keypadDisplay.textContent = "----";
-      keypadStatus.textContent = "Clave borrada";
+      keypadStatus.textContent = "";
     });
 
     keypadEnter.addEventListener("click", () => {
-      if (!handleCodeString(keypadCode)) {
-        keypadStatus.textContent = "Clave no válida (usa 661–665, 6666)";
+      if (!handleKeypadCode(keypadCode)) {
+        keypadStatus.textContent = "Clave no válida";
         keypadCode = "";
         keypadDisplay.textContent = "----";
       }
@@ -2020,9 +2065,9 @@
     gameWrapper.addEventListener("pointerdown", (e) => {
       if (
         !e.target.closest("#wheelPad") &&
-        !e.target.closest("#jumpPadBtn")
+        !e.target.closest("#jumpPadBtn") &&
+        !e.target.closest("#rightHud")
       ) {
-        registerCenterTap(e.clientX, e.clientY);
         if (gameState === "playing") {
           e.preventDefault();
           jump();
@@ -2031,7 +2076,6 @@
     });
 
     startScreen.addEventListener("pointerdown", (e) => {
-      registerCenterTap(e.clientX, e.clientY);
       if (e.target.closest("button") === null) {
         requestFullscreenSafe();
       }
